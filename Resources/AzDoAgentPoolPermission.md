@@ -2,7 +2,7 @@
 
 ## Description
 
-The `AzDoAgentPoolPermission` DSC resource is used to manage permissions on agent pools within an Azure DevOps organization. Agent pools contain build and deployment agents that execute pipeline tasks. This resource allows you to configure and enforce the desired state of permissions assigned to groups for specific agent pools, controlling who can queue builds and manage agents.
+The `AzDoAgentPoolPermission` DSC resource is used to manage role-based permissions for agent pools at the organization level in Azure DevOps. It allows you to control which groups and users can manage, use, or edit agent pools, ensuring that critical build infrastructure is protected and accessible only to authorized personnel.
 
 ## Syntax
 
@@ -12,7 +12,7 @@ AzDoAgentPoolPermission [string] #ResourceName
     PoolName = [String] $PoolName
     GroupName = [String] $GroupName
     [ isInherited = [Boolean] $isInherited ]
-    [ Permissions = [Hashtable[]] $Permissions ]
+    [ Permissions = [HashTable[]] $Permissions ]
     [ Ensure = [String] {'Present', 'Absent'} ]
     [ DependsOn = [String[]] ]
     [ PsDscRunAsCredential = [PSCredential] ]
@@ -23,24 +23,22 @@ AzDoAgentPoolPermission [string] #ResourceName
 
 ### Key Properties (Required)
 
-- **PoolName** [String] - The name of the agent pool. This is the unique identifier for the pool within the organization.
+- **PoolName** [String] - The name of the agent pool at the organization level.
 
-### Mandatory Properties
-
-- **GroupName** [String] - The name of the group to which permissions are assigned. The group must exist in the organization or project.
+- **GroupName** [String] - The name of the group whose permissions are being managed.
 
 ### Optional Properties
 
-- **isInherited** [Boolean] - Specifies whether the permissions are inherited from the organization level. Default is `$true`. When set to `$false`, only explicitly assigned permissions apply.
+- **isInherited** [Boolean] - Whether permissions are inherited from organization level defaults. Default is `$true`.
 
-- **Permissions** [Hashtable[]] - An array of hashtables specifying the agent pool permissions to be assigned. Each hashtable should contain:
-  - `Permission` - The name of the permission (e.g., 'UseAgentPool', 'Administer', 'Manage')
-  - `Allow` - Boolean value indicating whether the permission is allowed
-  - `Deny` - Boolean value indicating whether the permission is explicitly denied
+- **Permissions** [HashTable[]] - An array of permission hashtables, each containing:
+  - `Permission` - The permission name (e.g., 'View', 'Edit', 'Delete', 'Use', 'Manage')
+  - `Allow` - Boolean indicating if permission is allowed
+  - `Deny` - Boolean indicating if permission is denied
 
 - **Ensure** [String] - Desired state of the resource:
-  - `'Present'` - (default) Agent pool permissions should exist
-  - `'Absent'` - Agent pool permissions should be removed
+  - `'Present'` - (default) Permissions should be configured
+  - `'Absent'` - Permissions should be removed
 
 ### Common Properties
 
@@ -55,29 +53,37 @@ The resource returns the following properties:
 - **PoolName** - The name of the agent pool
 - **GroupName** - The name of the group
 - **isInherited** - Whether permissions are inherited
-- **Permissions** - The current agent pool permissions assigned
+- **Permissions** - The configured permissions
 - **Ensure** - Current state ('Present' or 'Absent')
 
 ## Examples
 
-### Example 1: Grant Agent Pool Access to Developers
+### Example 1: Grant Agent Pool Access
 
 ```powershell
 Configuration GrantAgentPoolAccess {
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
     
     Node localhost {
-        AzDoAgentPoolPermission 'DevelopersPool' {
-            PoolName = 'Default'
-            GroupName = 'Developers'
+        AzDoAgentPoolPermission 'BuildPoolAccess' {
+            PoolName    = 'Build Agents'
+            GroupName   = 'Build Team'
             isInherited = $false
             Permissions = @(
                 @{
-                    Permission = 'UseAgentPool'
-                    Allow = $true
+                    Permission = 'View'
+                    Allow      = $true
+                },
+                @{
+                    Permission = 'Use'
+                    Allow      = $true
+                },
+                @{
+                    Permission = 'Edit'
+                    Allow      = $false
                 }
             )
-            Ensure = 'Present'
+            Ensure      = 'Present'
         }
     }
 }
@@ -86,133 +92,95 @@ GrantAgentPoolAccess
 Start-DscConfiguration -Path ./GrantAgentPoolAccess -Wait -Verbose
 ```
 
-### Example 2: Configure Full Agent Pool Administration
+### Example 2: Restrict Production Agent Pool
 
 ```powershell
-Configuration GrantAgentPoolAdmin {
+Configuration RestrictProductionPool {
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
     
     Node localhost {
-        AzDoAgentPoolPermission 'AgentPoolAdmins' {
-            PoolName = 'Default'
-            GroupName = 'DevOps Administrators'
+        AzDoAgentPoolPermission 'ProdAdminAccess' {
+            PoolName    = 'Production Agents'
+            GroupName   = 'DevOps Admins'
             isInherited = $false
             Permissions = @(
-                @{
-                    Permission = 'UseAgentPool'
-                    Allow = $true
-                },
-                @{
-                    Permission = 'Administer'
-                    Allow = $true
-                },
-                @{
-                    Permission = 'Manage'
-                    Allow = $true
-                }
+                @{ Permission = 'View'; Allow = $true },
+                @{ Permission = 'Use'; Allow = $true },
+                @{ Permission = 'Edit'; Allow = $true }
             )
-            Ensure = 'Present'
+            Ensure      = 'Present'
+        }
+        
+        AzDoAgentPoolPermission 'DeveloperRestriction' {
+            PoolName    = 'Production Agents'
+            GroupName   = 'Developers'
+            isInherited = $false
+            Permissions = @(
+                @{ Permission = 'Use'; Allow = $false; Deny = $true }
+            )
+            Ensure      = 'Present'
         }
     }
 }
 
-GrantAgentPoolAdmin
-Start-DscConfiguration -Path ./GrantAgentPoolAdmin -Wait -Verbose
+RestrictProductionPool
+Start-DscConfiguration -Path ./RestrictProductionPool -Wait -Verbose
 ```
 
-### Example 3: Configure Role-Based Access to Multiple Agent Pools
+### Example 3: Configure Multiple Pool Permissions
 
 ```powershell
-Configuration ConfigureMultipleAgentPoolPermissions {
+Configuration MultiPoolPermissions {
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
     
     Node localhost {
-        # Default pool - Access for all developers
-        AzDoAgentPoolPermission 'DevelopersDefaultPool' {
-            PoolName = 'Default'
-            GroupName = 'Developers'
+        AzDoAgentPoolPermission 'BuildPool' {
+            PoolName    = 'Linux Build Agents'
+            GroupName   = 'Build Team'
             isInherited = $false
             Permissions = @(
-                @{ Permission = 'UseAgentPool'; Allow = $true }
+                @{ Permission = 'View'; Allow = $true },
+                @{ Permission = 'Use'; Allow = $true }
             )
-            Ensure = 'Present'
+            Ensure      = 'Present'
         }
         
-        # Windows pool - Access for Windows developers
-        AzDoAgentPoolPermission 'DevelopersWindowsPool' {
-            PoolName = 'Windows Agents'
-            GroupName = 'Windows Development Team'
+        AzDoAgentPoolPermission 'TestPool' {
+            PoolName    = 'Windows Test Agents'
+            GroupName   = 'QA Team'
             isInherited = $false
             Permissions = @(
-                @{ Permission = 'UseAgentPool'; Allow = $true }
+                @{ Permission = 'View'; Allow = $true },
+                @{ Permission = 'Use'; Allow = $true }
             )
-            Ensure = 'Present'
+            Ensure      = 'Present'
         }
         
-        # Linux pool - Access for Linux developers
-        AzDoAgentPoolPermission 'DevelopersLinuxPool' {
-            PoolName = 'Linux Agents'
-            GroupName = 'Linux Development Team'
+        AzDoAgentPoolPermission 'DeployPool' {
+            PoolName    = 'Production Deployment Agents'
+            GroupName   = 'DevOps Team'
             isInherited = $false
             Permissions = @(
-                @{ Permission = 'UseAgentPool'; Allow = $true }
+                @{ Permission = 'View'; Allow = $true },
+                @{ Permission = 'Use'; Allow = $true },
+                @{ Permission = 'Edit'; Allow = $true }
             )
-            Ensure = 'Present'
-        }
-        
-        # Secure pool - Admin access for DevOps only
-        AzDoAgentPoolPermission 'AdminSecurePool' {
-            PoolName = 'Secure Agents'
-            GroupName = 'DevOps Administrators'
-            isInherited = $false
-            Permissions = @(
-                @{ Permission = 'UseAgentPool'; Allow = $true },
-                @{ Permission = 'Administer'; Allow = $true },
-                @{ Permission = 'Manage'; Allow = $true }
-            )
-            Ensure = 'Present'
+            Ensure      = 'Present'
         }
     }
 }
 
-ConfigureMultipleAgentPoolPermissions
-Start-DscConfiguration -Path ./ConfigureMultipleAgentPoolPermissions -Wait -Verbose
+MultiPoolPermissions
+Start-DscConfiguration -Path ./MultiPoolPermissions -Wait -Verbose
 ```
 
-### Example 4: Restrict Agent Pool Access
+### Example 4: Query Agent Pool Permissions
 
 ```powershell
-Configuration RestrictAgentPoolAccess {
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-    
-    Node localhost {
-        # Deny developers access to production pool
-        AzDoAgentPoolPermission 'RestrictProductionPool' {
-            PoolName = 'Production Agents'
-            GroupName = 'Developers'
-            isInherited = $false
-            Permissions = @(
-                @{
-                    Permission = 'UseAgentPool'
-                    Allow = $false
-                }
-            )
-            Ensure = 'Present'
-        }
-    }
-}
-
-RestrictAgentPoolAccess
-Start-DscConfiguration -Path ./RestrictAgentPoolAccess -Wait -Verbose
-```
-
-### Example 5: Using Invoke-DscResource to Manage Agent Pool Permissions
-
-```powershell
-# Get current agent pool permissions
+# Get the current state of agent pool permissions
 $properties = @{
-    PoolName = 'Default'
-    GroupName = 'Developers'
+    PoolName  = 'Build Agents'
+    GroupName = 'Build Team'
 }
 
 $result = Invoke-DscResource -Name 'AzDoAgentPoolPermission' `
@@ -221,107 +189,127 @@ $result = Invoke-DscResource -Name 'AzDoAgentPoolPermission' `
     -ModuleName 'AzureDevOpsDscNative'
 
 $result | Select-Object PoolName, GroupName, isInherited, Permissions
+```
 
-# Set new agent pool permissions
-$setProperties = @{
-    PoolName = 'Default'
-    GroupName = 'Developers'
-    isInherited = $false
-    Permissions = @(
-        @{ Permission = 'UseAgentPool'; Allow = $true }
-    )
-    Ensure = 'Present'
+### Example 5: Grant Pool Management Rights
+
+```powershell
+Configuration GrantPoolManagement {
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+    
+    Node localhost {
+        AzDoAgentPoolPermission 'PoolManagement' {
+            PoolName    = 'Shared Agent Pool'
+            GroupName   = 'Infrastructure Team'
+            isInherited = $false
+            Permissions = @(
+                @{ Permission = 'View'; Allow = $true },
+                @{ Permission = 'Use'; Allow = $true },
+                @{ Permission = 'Edit'; Allow = $true },
+                @{ Permission = 'Delete'; Allow = $true }
+            )
+            Ensure      = 'Present'
+        }
+    }
 }
 
-Invoke-DscResource -Name 'AzDoAgentPoolPermission' `
-    -Method Set `
-    -Property $setProperties `
-    -ModuleName 'AzureDevOpsDscNative'
+GrantPoolManagement
+Start-DscConfiguration -Path ./GrantPoolManagement -Wait -Verbose
+```
+
+### Example 6: Disable Permission Inheritance
+
+```powershell
+Configuration CustomPoolPermissions {
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+    
+    Node localhost {
+        AzDoAgentPoolPermission 'CustomPermissions' {
+            PoolName    = 'Special Use Pool'
+            GroupName   = 'Specialized Team'
+            isInherited = $false
+            Permissions = @(
+                @{ Permission = 'View'; Allow = $true },
+                @{ Permission = 'Use'; Allow = $true }
+            )
+            Ensure      = 'Present'
+        }
+    }
+}
+
+CustomPoolPermissions
+Start-DscConfiguration -Path ./CustomPoolPermissions -Wait -Verbose
 ```
 
 ## Important Notes
 
-### Agent Pool Permissions
+### Permission Types
 
-- **UseAgentPool** - Allows users/groups to queue builds and run pipelines using agents in the pool
-- **Administer** - Allows users to manage permissions on the agent pool
-- **Manage** - Allows users to add, remove, and configure agents in the pool
+- **View** - Ability to see the agent pool details and agents
+- **Use** - Ability to use the pool in project queues
+- **Edit** - Ability to modify pool settings and configurations
+- **Delete** - Ability to delete the agent pool
+- **Manage** - Ability to manage agent pool permissions and agents
 
-### Common Agent Pool Scenarios
+### Organization-Level Resource
 
-- **Default Pool** - Standard agents for general-purpose builds and deployments
-- **Platform-Specific Pools** - Separate pools for Windows, Linux, macOS
-- **Specialized Pools** - Pools with specific software or hardware requirements
-- **Secure Pools** - Restricted pools for sensitive operations
-- **Self-Hosted Pools** - Custom agents running in your infrastructure
+- Agent pool permissions are managed at organization level
+- Different from project-level queue permissions
+- Controls access to the pool infrastructure itself
 
-### Agent Queue vs Agent Pool
+### Best Practices
 
-- Agent pools are organization-level resources
-- Agent queues are project-level access points to pools
-- Permissions set here control organization-level access
-- Project-level queue permissions provide additional granularity
+- Restrict edit and delete permissions to DevOps/Infrastructure teams
+- Grant "Use" permission broadly to projects that need the pool
+- Create separate pools for different workload types
+- Document pool purposes and access requirements
+- Regularly audit pool permissions
 
-### Inheritance Behavior
+### Inheritance and Custom Permissions
 
-- When `isInherited` is `$true`, groups inherit permissions from organization defaults
-- When `isInherited` is `$false`, only explicitly defined permissions apply
-- Most pools should have controlled inheritance to maintain security
-
-### Pipeline Dependencies
-
-- Pipelines must have "UseAgentPool" permission to execute on agents
-- If a pipeline has no access, it will fail at queue time
-- Check both pool and queue permissions for complete access control
+- Use inherited permissions for standard access patterns
+- Set `isInherited = $false` for specialized pools
+- Custom permissions override inherited defaults
 
 ## Troubleshooting
 
 ### Issue: "Agent Pool Not Found"
 
-**Cause**: The specified agent pool does not exist in the organization.
+**Cause**: The agent pool does not exist
 
 **Solution**:
 ```powershell
-# Verify the agent pool exists
-# Check Azure DevOps Organization Settings -> Agent pools
-# Ensure the exact pool name is used (case-sensitive)
-# Create the agent pool first if it doesn't exist
+# Create the agent pool first using AzDoAgentPool resource
+# Verify pool name matches exactly
 ```
 
-### Issue: "Pipeline Cannot Queue on Specified Pool"
+### Issue: "Cannot Set Pool Permissions"
 
-**Cause**: The project or group lacks permission to use the agent pool.
+**Cause**: Group does not exist or insufficient permissions
 
 **Solution**:
-```powershell
-# Grant UseAgentPool permission to the appropriate group
-# Check project queue configuration
-# Verify inheritance settings
-# Ensure the pipeline's service account has access
-```
+- Verify the group exists (typically organization-level groups)
+- Ensure user has organization administrator permissions
+- Check personal access token has "Agent Pools (read & manage)" scope
 
-### Issue: "Cannot Modify Agent Pool Permissions"
+### Issue: "Projects Cannot Access Pool via Queue"
 
-**Cause**: Insufficient permissions to manage agent pool settings.
+**Cause**: Queue permissions independent from pool permissions
 
 **Solution**:
-```powershell
-# Verify account has administrative rights on the pool
-# Check organization-level permissions
-# Ensure Personal Access Token has appropriate scopes
-# Contact organization administrators if needed
-```
+- Grant "Use" permission at pool level
+- Create project queue linked to the pool
+- Configure project queue permissions separately
 
 ## Related Resources
 
 - [AzDoAgentPool](AzDoAgentPool.md) - Create and manage agent pools
-- [AzDoAgentQueue](AzDoAgentQueue.md) - Create queues that expose pools to projects
-- [AzDoOrganizationGroup](AzDoOrganizationGroup.md) - Manage organization groups
-- [AzDoProjectGroup](AzDoProjectGroup.md) - Manage project groups
+- [AzDoAgentQueue](AzDoAgentQueue.md) - Create agent queues in projects
+- [AzDoProjectPermission](AzDoProjectPermission.md) - Manage project-level permissions
+- [AzDoGroupPermission](AzDoGroupPermission.md) - Manage group permissions
 
 ## See Also
 
-- [Azure DevOps Agent Pools and Queues](https://docs.microsoft.com/en-us/azure/devops/pipelines/agents/pools-queues)
-- [Azure DevOps Agent Pool Security](https://docs.microsoft.com/en-us/azure/devops/pipelines/policies/permissions)
+- [Azure DevOps Documentation](https://docs.microsoft.com/en-us/azure/devops/)
 - [PowerShell DSC Documentation](https://docs.microsoft.com/en-us/powershell/dsc/overview)
 - [AzureDevOpsDscNative Home](../Home.md)

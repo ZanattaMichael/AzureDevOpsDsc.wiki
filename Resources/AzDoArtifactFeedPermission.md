@@ -2,7 +2,7 @@
 
 ## Description
 
-The `AzDoArtifactFeedPermission` DSC resource is used to manage permissions on Azure Artifacts feeds. Artifact feed permissions control who can read, write, manage, and administer packages within feeds. This resource allows you to configure and enforce the desired state of role-based permissions assigned to groups for specific artifact feeds.
+The `AzDoArtifactFeedPermission` DSC resource is used to manage role-based permissions for Azure Artifacts feeds in Azure DevOps. It allows you to control which groups and users can view, publish, edit, or manage artifact feeds, ensuring that package repositories are accessible only to authorized users and teams.
 
 ## Syntax
 
@@ -11,7 +11,7 @@ AzDoArtifactFeedPermission [string] #ResourceName
 {
     ProjectName = [String] $ProjectName
     FeedName = [String] $FeedName
-    [ Permissions = [Hashtable[]] $Permissions ]
+    [ Permissions = [HashTable[]] $Permissions ]
     [ Ensure = [String] {'Present', 'Absent'} ]
     [ DependsOn = [String[]] ]
     [ PsDscRunAsCredential = [PSCredential] ]
@@ -22,23 +22,21 @@ AzDoArtifactFeedPermission [string] #ResourceName
 
 ### Key Properties (Required)
 
-- **ProjectName** [String] - The name of the project containing the artifact feed. This identifies which project's feed the permissions are being configured for.
+- **ProjectName** [String] - The name of the Azure DevOps project.
 
-### Mandatory Properties
-
-- **FeedName** [String] - The name of the artifact feed for which permissions are being configured. The feed must exist in the project.
+- **FeedName** [String] - The name of the artifact feed.
 
 ### Optional Properties
 
-- **Permissions** [Hashtable[]] - An array of hashtables specifying the feed permissions to be assigned. Each hashtable should contain:
-  - `Identity` - The group or user identity to grant permissions to
-  - `Role` - The permission role (e.g., 'Reader', 'Contributor', 'Collaborator', 'Owner', 'Administrator')
-  - `Allow` - Boolean value indicating whether the permission is allowed
-  - `Deny` - Boolean value indicating whether the permission is explicitly denied
+- **Permissions** [HashTable[]] - An array of permission hashtables, each containing:
+  - `Identity` - The group or user identity
+  - `Role` - The role name (e.g., 'Reader', 'Collaborator', 'Contributor', 'Owner')
+  - `Allow` - Boolean indicating if permission is allowed
+  - `Deny` - Boolean indicating if permission is denied
 
 - **Ensure** [String] - Desired state of the resource:
-  - `'Present'` - (default) Feed permissions should exist
-  - `'Absent'` - Feed permissions should be removed
+  - `'Present'` - (default) Permissions should be configured
+  - `'Absent'` - Permissions should be removed
 
 ### Common Properties
 
@@ -52,166 +50,123 @@ The resource returns the following properties:
 
 - **ProjectName** - The name of the project
 - **FeedName** - The name of the feed
-- **Permissions** - The current permissions assigned to the feed
+- **Permissions** - The configured permissions
 - **Ensure** - Current state ('Present' or 'Absent')
 
 ## Examples
 
-### Example 1: Grant Reader Access to Feed
+### Example 1: Grant Feed Access to Team
 
 ```powershell
-Configuration GrantFeedReadAccess {
+Configuration GrantFeedAccess {
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
     
     Node localhost {
-        AzDoArtifactFeedPermission 'DevelopersFeedRead' {
+        AzDoArtifactFeedPermission 'PublicFeedAccess' {
             ProjectName = 'MyProject'
-            FeedName = 'CompanyNuGet'
+            FeedName    = 'Public Components'
             Permissions = @(
                 @{
-                    Identity = 'Developers'
-                    Role = 'Reader'
-                    Allow = $true
+                    Identity = 'Development Team'
+                    Role     = 'Reader'
+                },
+                @{
+                    Identity = 'Build Team'
+                    Role     = 'Contributor'
                 }
             )
-            Ensure = 'Present'
+            Ensure      = 'Present'
         }
     }
 }
 
-GrantFeedReadAccess
-Start-DscConfiguration -Path ./GrantFeedReadAccess -Wait -Verbose
+GrantFeedAccess
+Start-DscConfiguration -Path ./GrantFeedAccess -Wait -Verbose
 ```
 
-### Example 2: Configure Contributor Access for Package Publishing
+### Example 2: Restrict Private Feed Access
 
 ```powershell
-Configuration GrantFeedContributorAccess {
+Configuration RestrictPrivateFeed {
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
     
     Node localhost {
-        AzDoArtifactFeedPermission 'BuildServiceFeedAccess' {
+        AzDoArtifactFeedPermission 'PrivateFeed' {
             ProjectName = 'MyProject'
-            FeedName = 'CompanyNuGet'
+            FeedName    = 'Internal Packages'
             Permissions = @(
                 @{
-                    Identity = 'Build Service'
-                    Role = 'Contributor'
-                    Allow = $true
+                    Identity = 'Package Owners'
+                    Role     = 'Owner'
+                },
+                @{
+                    Identity = 'Core Team'
+                    Role     = 'Contributor'
+                },
+                @{
+                    Identity = 'Contractors'
+                    Role     = 'Reader'
                 }
             )
-            Ensure = 'Present'
+            Ensure      = 'Present'
         }
     }
 }
 
-GrantFeedContributorAccess
-Start-DscConfiguration -Path ./GrantFeedContributorAccess -Wait -Verbose
+RestrictPrivateFeed
+Start-DscConfiguration -Path ./RestrictPrivateFeed -Wait -Verbose
 ```
 
-### Example 3: Configure Role-Based Feed Permissions
+### Example 3: Configure Multiple Feed Permissions
 
 ```powershell
-Configuration ConfigureRoleBasedFeedPermissions {
+Configuration MultiFeedPermissions {
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
     
     Node localhost {
-        # Readers group - Read-only access
-        AzDoArtifactFeedPermission 'FeedReaders' {
+        AzDoArtifactFeedPermission 'PublicComponentsFeed' {
             ProjectName = 'MyProject'
-            FeedName = 'CompanyNuGet'
+            FeedName    = 'Public Components'
             Permissions = @(
-                @{
-                    Identity = 'All Users'
-                    Role = 'Reader'
-                    Allow = $true
-                }
+                @{ Identity = 'Everyone'; Role = 'Reader' },
+                @{ Identity = 'Development Team'; Role = 'Contributor' }
             )
-            Ensure = 'Present'
+            Ensure      = 'Present'
         }
         
-        # Contributors group - Can publish packages
-        AzDoArtifactFeedPermission 'FeedContributors' {
+        AzDoArtifactFeedPermission 'InternalToolsFeed' {
             ProjectName = 'MyProject'
-            FeedName = 'CompanyNuGet'
+            FeedName    = 'Internal Tools'
             Permissions = @(
-                @{
-                    Identity = 'Package Publishers'
-                    Role = 'Contributor'
-                    Allow = $true
-                }
+                @{ Identity = 'Tool Developers'; Role = 'Owner' },
+                @{ Identity = 'Development Team'; Role = 'Reader' }
             )
-            Ensure = 'Present'
+            Ensure      = 'Present'
         }
         
-        # Administrators group - Full control
-        AzDoArtifactFeedPermission 'FeedAdmins' {
+        AzDoArtifactFeedPermission 'ThirdPartyFeed' {
             ProjectName = 'MyProject'
-            FeedName = 'CompanyNuGet'
+            FeedName    = 'Third Party Dependencies'
             Permissions = @(
-                @{
-                    Identity = 'Feed Administrators'
-                    Role = 'Administrator'
-                    Allow = $true
-                }
+                @{ Identity = 'Package Managers'; Role = 'Owner' },
+                @{ Identity = 'Developers'; Role = 'Reader' }
             )
-            Ensure = 'Present'
+            Ensure      = 'Present'
         }
     }
 }
 
-ConfigureRoleBasedFeedPermissions
-Start-DscConfiguration -Path ./ConfigureRoleBasedFeedPermissions -Wait -Verbose
+MultiFeedPermissions
+Start-DscConfiguration -Path ./MultiFeedPermissions -Wait -Verbose
 ```
 
-### Example 4: Configure Permissions with Restrictions
+### Example 4: Query Feed Permissions
 
 ```powershell
-Configuration ConfigureRestrictedFeedPermissions {
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-    
-    Node localhost {
-        # Allow developers to read public packages
-        AzDoArtifactFeedPermission 'DevelopersRead' {
-            ProjectName = 'MyProject'
-            FeedName = 'SecureNuGet'
-            Permissions = @(
-                @{
-                    Identity = 'Developers'
-                    Role = 'Reader'
-                    Allow = $true
-                }
-            )
-            Ensure = 'Present'
-        }
-        
-        # Deny developers from modifying packages
-        AzDoArtifactFeedPermission 'DenyDevelopersWrite' {
-            ProjectName = 'MyProject'
-            FeedName = 'SecureNuGet'
-            Permissions = @(
-                @{
-                    Identity = 'Developers'
-                    Role = 'Contributor'
-                    Allow = $false
-                }
-            )
-            Ensure = 'Present'
-        }
-    }
-}
-
-ConfigureRestrictedFeedPermissions
-Start-DscConfiguration -Path ./ConfigureRestrictedFeedPermissions -Wait -Verbose
-```
-
-### Example 5: Using Invoke-DscResource to Manage Permissions
-
-```powershell
-# Get current feed permissions
+# Get the current state of feed permissions
 $properties = @{
     ProjectName = 'MyProject'
-    FeedName = 'CompanyNuGet'
+    FeedName    = 'Public Components'
 }
 
 $result = Invoke-DscResource -Name 'AzDoArtifactFeedPermission' `
@@ -220,107 +175,141 @@ $result = Invoke-DscResource -Name 'AzDoArtifactFeedPermission' `
     -ModuleName 'AzureDevOpsDscNative'
 
 $result | Select-Object ProjectName, FeedName, Permissions
+```
 
-# Set new feed permissions
-$setProperties = @{
-    ProjectName = 'MyProject'
-    FeedName = 'CompanyNuGet'
-    Permissions = @(
-        @{
-            Identity = 'Developers'
-            Role = 'Reader'
-            Allow = $true
-        },
-        @{
-            Identity = 'Build Service'
-            Role = 'Contributor'
-            Allow = $true
+### Example 5: Allow Pipeline Access to Feed
+
+```powershell
+Configuration AllowPipelineFeedAccess {
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+    
+    Node localhost {
+        AzDoArtifactFeedPermission 'PipelineFeedAccess' {
+            ProjectName = 'MyProject'
+            FeedName    = 'Build Artifacts'
+            Permissions = @(
+                @{
+                    Identity = 'Build Service'
+                    Role     = 'Contributor'
+                },
+                @{
+                    Identity = 'Release Service'
+                    Role     = 'Reader'
+                }
+            )
+            Ensure      = 'Present'
         }
-    )
-    Ensure = 'Present'
+    }
 }
 
-Invoke-DscResource -Name 'AzDoArtifactFeedPermission' `
-    -Method Set `
-    -Property $setProperties `
-    -ModuleName 'AzureDevOpsDscNative'
+AllowPipelineFeedAccess
+Start-DscConfiguration -Path ./AllowPipelineFeedAccess -Wait -Verbose
+```
+
+### Example 6: Create Feed with Permissions
+
+```powershell
+Configuration CreateFeedWithPermissions {
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+    
+    Node localhost {
+        AzDoArtifactFeed 'CompanyFeed' {
+            ProjectName = 'MyProject'
+            FeedName    = 'Company Packages'
+            FeedType    = 'npm'
+            Ensure      = 'Present'
+        }
+        
+        AzDoArtifactFeedPermission 'FeedPermissions' {
+            ProjectName = 'MyProject'
+            FeedName    = 'Company Packages'
+            Permissions = @(
+                @{ Identity = 'NPM Team'; Role = 'Owner' },
+                @{ Identity = 'Developers'; Role = 'Contributor' },
+                @{ Identity = 'QA'; Role = 'Reader' }
+            )
+            Ensure      = 'Present'
+            DependsOn   = '[AzDoArtifactFeed]CompanyFeed'
+        }
+    }
+}
+
+CreateFeedWithPermissions
+Start-DscConfiguration -Path ./CreateFeedWithPermissions -Wait -Verbose
 ```
 
 ## Important Notes
 
-### Feed Permission Roles
+### Feed Roles
 
-- **Reader** - Can download/install packages; view package metadata and feed settings
-- **Contributor** - Can publish packages and delete/unlist package versions
-- **Collaborator** - Can publish packages and collaborate with other publishers
-- **Owner** - Can publish packages and manage feed membership
-- **Administrator** - Full control over feed settings, permissions, and retention
+- **Reader** - Can download and view packages, but cannot publish
+- **Collaborator** - Same as Reader, can view and download packages
+- **Contributor** - Can publish, download, and view packages
+- **Owner** - Full control including feed settings and permissions
 
-### Package Publishing
+### Feed Types
 
-- Only `Contributor`, `Collaborator`, and `Owner` roles can publish packages
-- `Contributor` role is typically used for build services and automated publishing
-- `Owner` role is for manual package publishers and feed maintainers
-- Build service accounts usually need `Contributor` role
+- NuGet feeds for .NET packages
+- npm feeds for JavaScript packages
+- Python feeds for Python packages
+- Maven feeds for Java packages
+- Universal packages for any content
 
-### Package Consumption
+### Best Practices
 
-- `Reader` role is sufficient for consuming/downloading packages
-- Multiple authentication methods supported (credentials, PAT, MSI)
-- Reader access can be granted to external users and organizations
+- Use the principle of least privilege for access
+- Create separate feeds for different package types
+- Restrict publish permissions to authorized teams
+- Grant read access broadly for consumption
+- Regularly audit feed permissions
+- Document feed purposes and access policies
 
-### Feed Scope and Permissions
+### Permission Management
 
-- Project-scoped feeds: Permissions are within the project
-- Organization-scoped feeds: Permissions may be at organization level
-- Permission inheritance follows project/organization structure
-- More restrictive permissions override inherited permissions
+- Feeds can be project-scoped or organization-scoped
+- Organization-scoped feeds can be shared across projects
+- Permissions are role-based for simplicity
+- Service connections can be granted access to feeds
 
 ## Troubleshooting
 
 ### Issue: "Feed Not Found"
 
-**Cause**: The specified feed does not exist in the project.
+**Cause**: The artifact feed does not exist
 
 **Solution**:
 ```powershell
-# Verify the feed exists using AzDoArtifactFeed resource
-# Create the feed first if it doesn't exist
-# Ensure the exact feed name is used (case-sensitive)
+# Create the feed first using AzDoArtifactFeed resource
+# Verify feed name matches exactly (case-sensitive)
 ```
 
-### Issue: "Group Not Found"
+### Issue: "Cannot Set Feed Permissions"
 
-**Cause**: The specified group does not exist in the project or organization.
+**Cause**: Group does not exist or insufficient permissions
 
 **Solution**:
-```powershell
-# Create the group first using AzDoProjectGroup or AzDoOrganizationGroup
-# Verify the group name matches exactly
-# Check group membership and existence
-```
+- Verify the group exists in the project or organization
+- Ensure user has feed admin permissions
+- Check personal access token has "Packaging (read & write)" scope
 
-### Issue: "Cannot Set Feed Permissions - Insufficient Rights"
+### Issue: "Pipelines Cannot Access Feed"
 
-**Cause**: Authentication account lacks permission to manage feed permissions.
+**Cause**: Service account lacks appropriate role
 
 **Solution**:
-```powershell
-# Verify account has Administrator role on the feed
-# Check project or organization administrative permissions
-# Ensure Personal Access Token has appropriate scopes
-```
+- Grant "Contributor" role for publishing packages
+- Grant "Reader" role for consuming packages
+- Verify service connection has access to the feed
 
 ## Related Resources
 
 - [AzDoArtifactFeed](AzDoArtifactFeed.md) - Create and manage artifact feeds
-- [AzDoArtifactFeedSettings](AzDoArtifactFeedSettings.md) - Configure feed settings
-- [AzDoProjectGroup](AzDoProjectGroup.md) - Create project groups
-- [AzDoOrganizationGroup](AzDoOrganizationGroup.md) - Create organization groups
+- [AzDoProjectPermission](AzDoProjectPermission.md) - Manage project-level permissions
+- [AzDoGroupPermission](AzDoGroupPermission.md) - Manage group permissions
+- [AzDoPipeline](AzDoPipeline.md) - Create pipelines that use feeds
 
 ## See Also
 
-- [Azure Artifacts Permissions](https://docs.microsoft.com/en-us/azure/devops/artifacts/feeds/feed-permissions)
-- [Azure Artifacts Roles and Permissions](https://docs.microsoft.com/en-us/azure/devops/artifacts/concepts/feeds#roles)
+- [Azure DevOps Documentation](https://docs.microsoft.com/en-us/azure/devops/)
 - [PowerShell DSC Documentation](https://docs.microsoft.com/en-us/powershell/dsc/overview)
 - [AzureDevOpsDscNative Home](../Home.md)
