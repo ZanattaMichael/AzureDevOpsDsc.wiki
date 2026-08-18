@@ -1,236 +1,147 @@
-# AzDoGroupPermission Resource
+# AzDoGroupPermission Resource Documentation (Currently Disabled)
 
-## Description
+## Overview
 
-The `AzDoGroupPermission` DSC resource manages permissions for groups in Azure DevOps. It allows you to grant or deny specific permissions to groups at various scopes (organization, project, or namespace level).
+The `AzDoGroupPermission` resource is part of the Azure DevOps Desired State Configuration (DSC) module. It allows you to manage group permissions within an Azure DevOps project repository. This resource provides properties for specifying the group name, permission inheritance, and a list of permissions to be set.
 
 ## Syntax
 
-```powershell
+```PowerShell
 AzDoGroupPermission [string] #ResourceName
 {
-    GroupName = [String] $GroupName
-    PermissionName = [String] $PermissionName
-    [ ProjectName = [String] $ProjectName ]
-    [ Ensure = [String] {'Present', 'Absent'} ]
-    [ Allow = [Boolean] ]
-    [ Deny = [Boolean] ]
-    [ DependsOn = [String[]] ]
-    [ PsDscRunAsCredential = [PSCredential] ]
+    GroupName = [String]$GroupName
+    [ isInherited = [Boolean]$isInherited ]
+    [ Permissions = [HashTable[]]$Permissions ]
 }
 ```
 
-## Properties
+### Properties
 
-### Key Properties (Required)
+- **GroupName**: The name of the Azure DevOps group. This property is mandatory.
+- **isInherited**: Specifies whether the permissions should be inherited. Defaults to `$true`.
+- **Permissions**: A HashTable array that specifies the permissions to be set for the group. Refer to the 'Permissions Syntax' section below.
 
-- **GroupName** [String] - The name of the group to assign permissions to.
+## Permissions Syntax
 
-- **PermissionName** [String] - The name of the permission to manage (e.g., 'Create Project', 'Read', 'Write').
+```PowerShell
+AzDoGroupPermission/Permissions
+{
+    Identity = [String]$Identity
+    #   SYNTAX:     '[ProjectName | OrganizationName]\ServicePrincipalName, UserPrincipalName, UserDisplayName, GroupDisplayName'
+    #   ALTERNATIVE SYNTAX: 'this' Referring to the group.
+    #   EXAMPLE:    '[TestProject]\UserName@email.com'
+    #   EXAMPLE:    '[SampleOrganizationName]\Project Collection Administrators'
+    Permission = [Hashtable[]]$Permissions
+}
+```
 
-### Optional Properties
+### Permission Usage
 
-- **ProjectName** [String] - The project name for project-level permissions. Omit for organization-level.
+```PowerShell
+AzDoGroupPermission/Permissions/Permission
+{
+    PermissionName|PermissionDisplayName = [String]$Name { 'Allow, Deny' }
+}
+```
 
-- **Ensure** [String] - Desired state:
-  - `'Present'` - (default) Permission assignment should exist
-  - `'Absent'` - Permission assignment should be removed
+### Permission List
 
-- **Allow** [Boolean] - Grant the permission ($true) or not ($false).
+Either 'Name' or 'DisplayName' can be used:
 
-- **Deny** [Boolean] - Explicitly deny the permission ($true) or not ($false).
-
-### Common Properties
-
-- **DependsOn** [String[]] - Dependencies on other resources.
-
-- **PsDscRunAsCredential** [PSCredential] - Credentials to run this resource under.
-
-## Return Values
-
-- **GroupName** - The group name
-- **PermissionName** - The permission name
-- **ProjectName** - The project (if applicable)
-- **Allow** - Whether permission is allowed
-- **Deny** - Whether permission is explicitly denied
+| Name                    | DisplayName                                          | Values          | Note             |
+|-------------------------|------------------------------------------------------|-----------------|------------------|
+| Read              | View identity information                                           | [ allow, deny ] | |
+| Write             | Edit identity information                                                 | [ allow, deny ] |                  |
+| Delete       | Delete identity information                                           | [ allow, deny ] |                  |
+| ManageMembership               |  Manage group membership | [ allow, deny ] |                  |
+| CreateScope            | Create identity scopes                                       | [ allow, deny ] |                  |
+| RestoreScope               | Restore identity scopes                                           | [ allow, deny ] |                  |
 
 ## Examples
 
-### Example 1: Grant Organization Permission to Group
+### Example 1: Set Group Permissions
 
-```powershell
-Configuration GrantOrgPermission {
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-    
+```PowerShell
+Configuration ExampleConfig {
+    Import-DscResource -ModuleName 'AzDevOpsDsc'
+
     Node localhost {
-        AzDoOrganizationGroup 'AdminGroup' {
-            Ensure          = 'Present'
-            GroupName       = 'Administrators'
-            GroupDescription = 'Organization admins'
-        }
-        
-        AzDoGroupPermission 'AdminPermission' {
-            Ensure          = 'Present'
-            GroupName       = 'Administrators'
-            PermissionName  = 'Create Project'
-            Allow           = $true
-            DependsOn       = '[AzDoOrganizationGroup]AdminGroup'
+        AzDoGroupPermission GroupPermission {
+            GroupName        = 'SampleGroup'
+            isInherited      = $true
+            Permissions      = @(
+                @{
+                    Identity = '[SampleProject]\SampleGroup'
+                    Permissions = @{
+                        "Read"      = 'Allow'
+                        "Write"     = 'Allow'
+                        "Delete"    = 'Deny'
+                    }
+                }
+            )
         }
     }
 }
 
-GrantOrgPermission
-Start-DscConfiguration -Path ./GrantOrgPermission -Wait -Verbose
+ExampleConfig
+Start-DscConfiguration -Path ./ExampleConfig -Wait -Verbose
 ```
 
-### Example 2: Configure Multiple Permissions for Group
+### Example 2: Clear Group Permissions
 
-```powershell
-Configuration MultiplePermissions {
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-    
-    Node localhost {
-        AzDoOrganizationGroup 'Developers' {
-            Ensure          = 'Present'
-            GroupName       = 'Developers'
-        }
-        
-        AzDoGroupPermission 'CreateProject' {
-            Ensure          = 'Present'
-            GroupName       = 'Developers'
-            PermissionName  = 'Create Project'
-            Allow           = $true
-            DependsOn       = '[AzDoOrganizationGroup]Developers'
-        }
-        
-        AzDoGroupPermission 'EditProject' {
-            Ensure          = 'Present'
-            GroupName       = 'Developers'
-            PermissionName  = 'Edit Project Properties'
-            Allow           = $true
-            DependsOn       = '[AzDoOrganizationGroup]Developers'
-        }
-    }
+```PowerShell
+# Remove all permissions from the group.
+$properties = @{
+    GroupName        = 'SampleGroup'
+    isInherited      = $true
+    Permissions      = @(
+                            @{
+                                Identity = '[SampleProject]\SampleGroup'
+                                Permissions = @{}
+                            }
+                      )
 }
 
-MultiplePermissions
-Start-DscConfiguration -Path ./MultiplePermissions -Wait -Verbose
+Invoke-DSCResource -Name 'AzDoGroupPermission' -Method Set -Property $properties -ModuleName 'AzureDevOpsDscNative'
 ```
 
-### Example 3: Deny Permission for Group
+## Methods
 
-```powershell
-Configuration DenyPermission {
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-    
-    Node localhost {
-        AzDoOrganizationGroup 'Readers' {
-            Ensure          = 'Present'
-            GroupName       = 'Read Only Users'
-        }
-        
-        AzDoGroupPermission 'DenyDelete' {
-            Ensure          = 'Present'
-            GroupName       = 'Read Only Users'
-            PermissionName  = 'Delete Project'
-            Deny            = $true
-            DependsOn       = '[AzDoOrganizationGroup]Readers'
-        }
-    }
+### Get Method
+
+Retrieves the current state properties of the `AzDoGroupPermission` resource.
+
+```PowerShell
+[AzDoGroupPermission] Get()
+{
+    return [AzDoGroupPermission]$($this.GetDscCurrentStateProperties())
 }
-
-DenyPermission
-Start-DscConfiguration -Path ./DenyPermission -Wait -Verbose
 ```
 
-### Example 4: Project-Level Permissions
+### GetDscCurrentStateProperties Method
 
-```powershell
-Configuration ProjectPermission {
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-    
-    Node localhost {
-        AzDoProject 'MyProject' {
-            Ensure              = 'Present'
-            ProjectName         = 'MyProject'
-            SourceControlType   = 'Git'
-            ProcessTemplate     = 'Agile'
-        }
-        
-        AzDoProjectGroup 'ProjectAdmins' {
-            Ensure              = 'Present'
-            ProjectName         = 'MyProject'
-            GroupName           = 'Project Admins'
-            DependsOn           = '[AzDoProject]MyProject'
-        }
-        
-        AzDoGroupPermission 'ProjectAdminPerms' {
-            Ensure              = 'Present'
-            GroupName           = 'Project Admins'
-            ProjectName         = 'MyProject'
-            PermissionName      = 'Administer'
-            Allow               = $true
-            DependsOn           = '[AzDoProjectGroup]ProjectAdmins'
-        }
+Returns the current state properties of the resource object.
+
+```PowerShell
+hidden [Hashtable] GetDscCurrentStateProperties([PSCustomObject]$CurrentResourceObject)
+{
+    $properties = @{
+        Ensure = [Ensure]::Absent
     }
-}
 
-ProjectPermission
-Start-DscConfiguration -Path ./ProjectPermission -Wait -Verbose
+    if ($null -eq $CurrentResourceObject)
+    {
+        return $properties
+    }
+
+    $properties.GroupName   = $CurrentResourceObject.GroupName
+    $properties.isInherited = $CurrentResourceObject.isInherited
+    $properties.Permissions = $CurrentResourceObject.Permissions
+
+    Write-Verbose "[AzDoGroupPermission] Current state properties: $($properties | Out-String)"
+
+    return $properties
+}
 ```
 
-## Important Notes
-
-### Permission Names
-
-Common permission names include:
-- `'Create Project'` - Create new projects
-- `'Delete Project'` - Delete projects
-- `'Edit Project Properties'` - Modify project settings
-- `'Administer'` - Full administration permissions
-- `'Read'` - Read access
-- `'Write'` - Write access
-- `'Contribute'` - Contribution permissions
-
-### Allow vs Deny
-
-- **Allow**: Explicitly grants the permission
-- **Deny**: Explicitly denies the permission
-- Setting both creates explicit deny (deny takes precedence)
-
-### Scope Levels
-
-- **Organization-level**: Omit ProjectName for org permissions
-- **Project-level**: Include ProjectName for project permissions
-- **Namespace-level**: For specialized permission management
-
-## Troubleshooting
-
-### Issue: "Permission Not Found"
-
-**Cause**: The permission name doesn't exist or is misspelled
-
-**Solution**:
-- Verify correct permission name
-- Check Azure DevOps documentation for valid permissions
-- Use proper capitalization
-
-### Issue: "Group Not Found"
-
-**Cause**: The group doesn't exist
-
-**Solution**:
-- Create the group first using AzDoOrganizationGroup or AzDoProjectGroup
-- Verify group name matches exactly
-
-## Related Resources
-
-- [AzDoOrganizationGroup](AzDoOrganizationGroup.md) - Create organization groups
-- [AzDoProjectGroup](AzDoProjectGroup.md) - Create project groups
-- [AzDoGroupMember](AzDoGroupMember.md) - Add members to groups
-- [AzDoProjectPermission](AzDoProjectPermission.md) - Project permissions
-
-## See Also
-
-- [Azure DevOps Permissions Documentation](https://docs.microsoft.com/en-us/azure/devops/organizations/security/permissions)
-- [AzureDevOpsDscNative Home](../Home.md)
+This class inherits from the `AzDevOpsDscResourceBase` class, which provides the base functionality for DSC resources in the Azure DevOps DSC module.

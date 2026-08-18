@@ -1,265 +1,195 @@
-# AzDoGitPermission Resource
+# DSC AzDoGitPermission Resource
 
-## Description
+# Syntax
 
-The `AzDoGitPermission` DSC resource is used to manage permissions on Git repositories within an Azure DevOps project. It allows you to define and enforce the desired state of permissions assigned to groups or users for specific repositories or repository paths, including whether permissions are inherited from parent scopes.
-
-## Syntax
-
-```powershell
+``` PowerShell
 AzDoGitPermission [string] #ResourceName
 {
-    ProjectName = [String] $ProjectName
-    [ RepositoryName = [String] $RepositoryName ]
-    [ isInherited = [Boolean] $isInherited ]
-    [ Permissions = [Hashtable[]] $Permissions ]
-    [ Ensure = [String] {'Present', 'Absent'} ]
-    [ DependsOn = [String[]] ]
-    [ PsDscRunAsCredential = [PSCredential] ]
+    ProjectName = [String]$ProjectName
+    RepositoryName = [String]$RepositoryName
+    Permissions = [HashTable]$Permissions # See Permissions Syntax
+    [ Ensure = [String] {'Present', 'Absent'}]
 }
 ```
 
-## Properties
+## Permissions Syntax
 
-### Key Properties (Required)
+``` PowerShell
+AzDoGitPermission/Permissions
+{
+    Identity = [String]$Identity # Syntax
+    #   SYNTAX:     '[ProjectName | OrganizationName]\ServicePrincipalName, UserPrincipalName, UserDisplayName, GroupDisplayName'
+    #   EXAMPLE:    '[TestProject]\UserName@email.com'
+    #   EXAMPLE:    '[SampleOrganizationName]\Project Collection Administrators'
+    Permission = [Hashtable[]]$Permissions # See 'Permission List"
+}
+```
 
-- **ProjectName** [String] - The name of the Azure DevOps project. This is the unique identifier for the project in which the Git permissions are managed.
+## Permission Usage
 
-### Optional Properties
+``` PowerShell
+AzDoGitPermission/Permissions/Permission
+{
+    PermissionName|PermissionDisplayName = [String]$Name { 'Allow, Deny' }
+}
 
-- **RepositoryName** [String] - The name of the Git repository within the project. If not specified, permissions apply to all repositories in the project. Default is `$null`.
+```
 
-- **isInherited** [Boolean] - Specifies whether the permissions are inherited from the parent project or repository scope. Default is `$true`. When set to `$false`, only explicitly assigned permissions apply.
+## Permission List
 
-- **Permissions** [Hashtable[]] - An array of hashtables specifying the Git repository permissions to be assigned. Each hashtable should contain:
-  - `Permission` - The name of the Git permission (e.g., 'Read', 'Contribute', 'ForcePush', 'CreateBranch', 'CreateTag', 'Administer')
-  - `Allow` - Boolean value indicating whether the permission is allowed
-  - `Deny` - Boolean value indicating whether the permission is explicitly denied
+> Either 'Name' or 'DisplayName' can be used
 
-- **Ensure** [String] - Desired state of the resource:
-  - `'Present'` - (default) Repository permissions should exist
-  - `'Absent'` - Repository permissions should be removed
+| Name      | DisplayName      | Values | Note |
+| ------------- | ------------- | - | - |
+|Administer  |            Administer   | [ allow, deny ] | Not recommended. |
+|GenericRead |            Read         | [ allow, deny ] | |
+|GenericContribute |      Contribute | [ allow, deny ] | |
+|ForcePush         |      Force push (rewrite history, delete branches and tags) | [ allow, deny ] | |
+|CreateBranch      |     Create branch                                          |[ allow, deny ] | |
+|CreateTag         |      Create tag                                            | [ allow, deny ] | |
+|ManageNote        |      Manage notes                                          | [ allow, deny ] | |
+|PolicyExempt      |      Bypass policies when pushing                          | [ allow, deny ] | |
+|CreateRepository  |      Create repository                                     | [ allow, deny ] | |
+|DeleteRepository  |      Delete or disable repository                          | [ allow, deny ] | |
+|RenameRepository  |      Rename repository                                     | [ allow, deny ] | |
+|EditPolicies      |      Edit policies                                         | [ allow, deny ] | |
+|RemoveOthersLocks |      Remove others' locks                                  | [ allow, deny ] | |
+|ManagePermissions |      Manage permissions                                    | [ allow, deny ] | |
+|PullRequestContribute |   Contribute to pull requests                          |  [ allow, deny ] | |
+|PullRequestBypassPolicy | Bypass policies when completing pull requests        |  [ allow, deny ] | |
+|ViewAdvSecAlerts      |  Advanced Security: view alerts                        | [ allow, deny ] | |
+|DismissAdvSecAlerts   |  Advanced Security: manage and dismiss alerts          | [ allow, deny ] | |
+|ManageAdvSecScanning  |  Advanced Security: manage settings                    | [ allow, deny ] | |
 
-### Common Properties
+# Common Properties
 
-- **DependsOn** [String[]] - Dependencies on other resources. Use this to control the order of resource execution.
+- __ProjectName__: The name of the Azure DevOps project.
+- __RepositoryName__: The name of the Git repository within the project.
+- __Permissions__: A HashTable that specifies the permissions to be set. Refer to: 'Permissions Syntax'.
+- __Ensure__: Specifies whether the repository should exist. Defaults to 'Absent'.
 
-- **PsDscRunAsCredential** [PSCredential] - Credentials to run this resource under.
+# Additional Information
 
-## Return Values
+This resource allows you to manage Azure DevOps projects using Desired State Configuration (DSC).
+It includes properties for specifying the project name, description, source control type, process template, and visibility.
 
-The resource returns the following properties:
+# Examples
 
-- **ProjectName** - The name of the project
-- **RepositoryName** - The name of the repository (if specified)
-- **isInherited** - Whether permissions are inherited
-- **Permissions** - The current Git permissions assigned
-- **Ensure** - Current state ('Present' or 'Absent')
+## Example 1: Sample Configuration using AzDoGitPermission Resource
 
-## Examples
+``` PowerShell
+Configuration ExampleConfig {
+    Import-DscResource -ModuleName 'AzDevOpsDsc'
 
-### Example 1: Configure Read-Only Access to All Repositories
-
-```powershell
-Configuration ConfigureRepositoryRead {
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-    
     Node localhost {
-        AzDoGitPermission 'AllReposRead' {
-            ProjectName = 'MyProject'
-            RepositoryName = $null
-            isInherited = $false
-            Permissions = @(
+        AzDoGitPermission GitPermission {
+            Ensure             = 'Present'
+            ProjectName        = 'SampleProject'
+            RepositoryName     = 'SampleGitRepository'
+            isInherited        = $true
+            Permissions        = @(
                 @{
-                    Permission = 'Read'
-                    Allow = $true
+                    Identity = '[ProjectName]\GroupName'
+                    Permissions = @{
+                        Read = 'Allow'
+                        "Manage Notes" = 'Allow'
+                        "Contribute" = 'Deny'
+                    }
                 }
             )
-            Ensure = 'Present'
         }
     }
 }
 
-ConfigureRepositoryRead
-Start-DscConfiguration -Path ./ConfigureRepositoryRead -Wait -Verbose
+ExampleConfig
+Start-DscConfiguration -Path ./ExampleConfig -Wait -Verbose
+
 ```
 
-### Example 2: Configure Contributor Permissions for a Specific Repository
+## Example 2: Sample Configuration using Invoke-DSCResource
 
-```powershell
-Configuration ConfigureRepositoryContribute {
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-    
-    Node localhost {
-        AzDoGitPermission 'MainRepoContribute' {
-            ProjectName = 'MyProject'
-            RepositoryName = 'MainRepository'
-            isInherited = $false
-            Permissions = @(
-                @{
-                    Permission = 'Read'
-                    Allow = $true
-                },
-                @{
-                    Permission = 'Contribute'
-                    Allow = $true
-                },
-                @{
-                    Permission = 'CreateBranch'
-                    Allow = $true
-                }
-            )
-            Ensure = 'Present'
-        }
-    }
-}
-
-ConfigureRepositoryContribute
-Start-DscConfiguration -Path ./ConfigureRepositoryContribute -Wait -Verbose
-```
-
-### Example 3: Configure Advanced Permissions with Restrictions
-
-```powershell
-Configuration ConfigureAdvancedRepositoryPermissions {
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-    
-    Node localhost {
-        AzDoGitPermission 'DevelopmentRepoAdvanced' {
-            ProjectName = 'MyProject'
-            RepositoryName = 'DevelopmentRepository'
-            isInherited = $false
-            Permissions = @(
-                @{
-                    Permission = 'Read'
-                    Allow = $true
-                },
-                @{
-                    Permission = 'Contribute'
-                    Allow = $true
-                },
-                @{
-                    Permission = 'ForcePush'
-                    Allow = $false
-                },
-                @{
-                    Permission = 'Administer'
-                    Allow = $false
-                },
-                @{
-                    Permission = 'CreateTag'
-                    Allow = $true
-                }
-            )
-            Ensure = 'Present'
-        }
-    }
-}
-
-ConfigureAdvancedRepositoryPermissions
-Start-DscConfiguration -Path ./ConfigureAdvancedRepositoryPermissions -Wait -Verbose
-```
-
-### Example 4: Using Invoke-DscResource to Query and Configure
-
-```powershell
-# Get current Git repository permissions
+``` PowerShell
+# Return the current configuration for AzDoGitPermission
+# Ensure is not required
 $properties = @{
-    ProjectName = 'MyProject'
-    RepositoryName = 'MainRepository'
+    ProjectName        = 'SampleProject'
+    RepositoryName     = 'SampleGitRepository'
+    isInherited        = $true
+    Permissions        = @(
+                                @{
+                                    Identity = '[ProjectName]\GroupName'
+                                    Permissions = @{
+                                        Read = 'Allow'
+                                        "Manage Notes" = 'Allow'
+                                        "Contribute" = 'Deny'
+                                    }
+                                }
+                        )
 }
 
-$result = Invoke-DscResource -Name 'AzDoGitPermission' `
-    -Method Get `
-    -Property $properties `
-    -ModuleName 'AzureDevOpsDscNative'
+Invoke-DSCResource -Name 'AzDoGitPermission' -Method Get -Property $properties -ModuleName 'AzureDevOpsDscNative'
+```
 
-$result | Select-Object ProjectName, RepositoryName, isInherited, Permissions
+## Example 3: Sample Configuration to clear permissions for an identity within a group
 
-# Set new permissions
-$setProperties = @{
-    ProjectName = 'MyProject'
-    RepositoryName = 'MainRepository'
-    isInherited = $false
-    Permissions = @(
-        @{ Permission = 'Read'; Allow = $true },
-        @{ Permission = 'Contribute'; Allow = $true }
-    )
-    Ensure = 'Present'
+``` PowerShell
+# Remove all group members from the group.
+$properties = @{
+    ProjectName        = 'SampleProject'
+    RepositoryName     = 'SampleGitRepository'
+    isInherited        = $true
+    Permissions        = @(
+                                @{
+                                    Identity = '[ProjectName]\GroupName'
+                                    Permissions = @{}
+                                }
+                        )
 }
 
-Invoke-DscResource -Name 'AzDoGitPermission' `
-    -Method Set `
-    -Property $setProperties `
-    -ModuleName 'AzureDevOpsDscNative'
+Invoke-DSCResource -Name 'AzDoGitPermission' -Method Set -Property $properties -ModuleName 'AzureDevOpsDscNative'
 ```
 
-## Important Notes
+## Example 4: Sample Configuration using AzDO-DSC-LCM
 
-### Repository Scope
+``` YAML
+parameters: {}
 
-- When `RepositoryName` is not specified (`$null`), permissions apply to all Git repositories in the project
-- When `RepositoryName` is specified, permissions apply only to that specific repository
-- Repository names are case-sensitive and must match exactly
+variables: {
+  ProjectName: SampleProject,
+  RepositoryName: SampleRepository
+}
 
-### Git-Specific Permissions
+resources:
 
-- **Read** - Allows users to clone and pull from the repository
-- **Contribute** - Allows users to push commits to the repository
-- **ForcePush** - Allows users to force push changes (bypass merge restrictions)
-- **CreateBranch** - Allows users to create new branches
-- **CreateTag** - Allows users to create tags
-- **DeleteRepository** - Allows deletion of the entire repository
-- **Administer** - Provides full administrative control over the repository
-
-### Inheritance Behavior
-
-- Permissions set at the project level cascade to all repositories unless explicitly overridden
-- Repository-level permissions override project-level permissions
-- Branch-level permissions can provide additional granularity
-
-## Troubleshooting
-
-### Issue: "Repository Not Found"
-
-**Cause**: The specified repository name does not exist in the project.
-
-**Solution**:
-```powershell
-# Verify the repository name exists in the project
-# Check in Azure DevOps Repos section
-# Ensure you are using the exact repository name (case-sensitive)
+  - name: SampleGroup Permissions
+    type: AzureDevOpsDscNative/AzDoGitPermission
+    dependsOn: 
+        - AzureDevOpsDscNative/AzDoProjectGroup/SampleGroupReadAccess
+    properties:
+      projectName: $ProjectName
+      RepositoryName: $RepositoryName
+      isInherited: false
+      Permissions:
+        - Identity: '[$ProjectName]\SampleGroupReadAccess'
+          Permission:
+            Read: "Allow"
+            "Manage notes": "Allow"   
 ```
 
-### Issue: "Invalid Git Permission"
+LCM Initialization:
 
-**Cause**: The specified permission name is not a valid Git permission.
+``` PowerShell
 
-**Solution**:
-```powershell
-# Use valid Git permissions:
-# Read, Contribute, ForcePush, CreateBranch, CreateTag, DeleteRepository, Administer
+$params = @{
+    AzureDevopsOrganizationName = "SampleAzDoOrgName"
+    ConfigurationDirectory      = "C:\Datum\DSCOutput\"
+    ConfigurationUrl            = 'https://configuration-path'
+    JITToken                    = 'SampleJITToken'
+    Mode                        = 'Set'
+    AuthenticationType          = 'ManagedIdentity'
+    ReportPath                  = 'C:\Datum\DSCOutput\Reports'
+}
+
+Invoke-AzDoLCM @params
+
 ```
-
-### Issue: "Permissions Not Applied to Specific Repository Paths"
-
-**Cause**: The resource manages permissions at the repository level, not individual file paths.
-
-**Solution**:
-- Use Azure DevOps branch policies and protection rules for path-specific access control
-- Configure repository-wide permissions using this resource
-- Consider multiple repositories if different teams need different access levels
-
-## Related Resources
-
-- [AzDoGitRepository](AzDoGitRepository.md) - Create and manage Git repositories
-- [AzDoProjectPermission](AzDoProjectPermission.md) - Manage project-level permissions
-- [AzDoProjectGroup](AzDoProjectGroup.md) - Manage project groups and their membership
-- [AzDoSecurityNamespacePermission](AzDoSecurityNamespacePermission.md) - Manage custom security namespace permissions
-
-## See Also
-
-- [Azure DevOps Git Repository Permissions](https://docs.microsoft.com/en-us/azure/devops/repos/git/repository-permissions)
-- [Azure DevOps Security Namespaces Documentation](https://docs.microsoft.com/en-us/azure/devops/organizations/security/namespace-reference)
-- [PowerShell DSC Documentation](https://docs.microsoft.com/en-us/powershell/dsc/overview)
-- [AzureDevOpsDscNative Home](../Home.md)
