@@ -31,11 +31,11 @@ AzDoAreaPermission [string] #ResourceName
 
 - **isInherited** [Boolean] - Whether the permissions are inherited from the parent area. Default is `$true`.
 
-- **Permissions** [HashTable[]] - An array of permission hashtables, each containing:
-  - `Identity` - The group or user identity
-  - `Permission` - The permission type (e.g., 'Edit', 'View', 'Delete', 'Manage')
-  - `Allow` - Boolean indicating if permission is allowed
-  - `Deny` - Boolean indicating if permission is denied
+- **Permissions** [HashTable[]] - An array of ACE hashtables. Each entry has:
+  - `Identity` - The group or user identity, e.g. `'[ProjectName]\TeamName'`
+  - `Permission` - A hashtable mapping CSS (Area/Iteration) security-namespace bit names to `'Allow'` or `'Deny'`, e.g. `@{ WORK_ITEM_READ = 'Allow'; GENERIC_WRITE = 'Allow' }`
+
+> **Verified against source:** `source/Classes/042.AzDoAreaPermission.ps1`. This class has no `Allow`/`Deny` boolean flags at the entry level — Allow/Deny is expressed per bit name inside the `Permission` hashtable, confirmed by `tests/Integration/Resources/AzDoAreaPermission.tests.ps1`.
 
 - **Ensure** [String] - Desired state of the resource:
   - `'Present'` - (default) Permissions should be configured
@@ -72,25 +72,18 @@ Configuration GrantAreaPermissions {
             isInherited = $false
             Permissions = @(
                 @{
-                    Identity   = 'Frontend Team'
-                    Permission = 'Edit'
-                    Allow      = $true
+                    Identity   = '[MyProject]\Frontend Team'
+                    Permission = @{
+                        WORK_ITEM_READ  = 'Allow'
+                        WORK_ITEM_WRITE = 'Allow'
+                    }
                 },
                 @{
-                    Identity   = 'Frontend Team'
-                    Permission = 'View'
-                    Allow      = $true
-                },
-                @{
-                    Identity   = 'Backend Team'
-                    Permission = 'View'
-                    Allow      = $true
-                },
-                @{
-                    Identity   = 'Backend Team'
-                    Permission = 'Edit'
-                    Allow      = $false
-                    Deny       = $true
+                    Identity   = '[MyProject]\Backend Team'
+                    Permission = @{
+                        WORK_ITEM_READ  = 'Allow'
+                        WORK_ITEM_WRITE = 'Deny'
+                    }
                 }
             )
             Ensure = 'Present'
@@ -115,9 +108,8 @@ Configuration AreaHierarchyPermissions {
             isInherited = $false
             Permissions = @(
                 @{
-                    Identity   = 'Project Admins'
-                    Permission = 'Edit'
-                    Allow      = $true
+                    Identity   = '[MyProject]\Project Admins'
+                    Permission = @{ GENERIC_WRITE = 'Allow' }
                 }
             )
             Ensure = 'Present'
@@ -129,9 +121,8 @@ Configuration AreaHierarchyPermissions {
             isInherited = $true
             Permissions = @(
                 @{
-                    Identity   = 'Team 1'
-                    Permission = 'Edit'
-                    Allow      = $true
+                    Identity   = '[MyProject]\Team 1'
+                    Permission = @{ GENERIC_WRITE = 'Allow' }
                 }
             )
             Ensure = 'Present'
@@ -174,15 +165,12 @@ Configuration DisableInheritance {
             isInherited = $false
             Permissions = @(
                 @{
-                    Identity   = 'Special Team'
-                    Permission = 'Edit'
-                    Allow      = $true
+                    Identity   = '[MyProject]\Special Team'
+                    Permission = @{ GENERIC_WRITE = 'Allow' }
                 },
                 @{
-                    Identity   = 'Everyone'
-                    Permission = 'Edit'
-                    Allow      = $false
-                    Deny       = $true
+                    Identity   = '[MyProject]\Everyone'
+                    Permission = @{ GENERIC_WRITE = 'Deny' }
                 }
             )
             Ensure = 'Present'

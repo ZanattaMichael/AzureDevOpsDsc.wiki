@@ -31,10 +31,11 @@ AzDoAgentPoolPermission [string] #ResourceName
 
 - **isInherited** [Boolean] - Whether permissions are inherited from organization level defaults. Default is `$true`.
 
-- **Permissions** [HashTable[]] - An array of permission hashtables, each containing:
-  - `Permission` - The permission name (e.g., 'View', 'Edit', 'Delete', 'Use', 'Manage')
-  - `Allow` - Boolean indicating if permission is allowed
-  - `Deny` - Boolean indicating if permission is denied
+- **Permissions** [HashTable[]] - An array of ACE hashtables. Each entry has:
+  - `Identity` - The group or user identity, e.g. `'[MyOrganization]\GroupName'` (conventionally matching `GroupName` above)
+  - `Permission` - A hashtable mapping Agent Pool security-namespace bit names to `'Allow'` or `'Deny'`, e.g. `@{ Use = 'Allow'; ViewAuthorization = 'Allow' }`
+
+  See [Permissions & ACLs](../Permissions.md#azdoagentpoolpermission) for the full list of valid bit names (`Use`, `Manage`, `Create`, `ViewAuthorization`, `ManagePermissions`).
 
 - **Ensure** [String] - Desired state of the resource:
   - `'Present'` - (default) Permissions should be configured
@@ -67,20 +68,15 @@ Configuration GrantAgentPoolAccess {
     Node localhost {
         AzDoAgentPoolPermission 'BuildPoolAccess' {
             PoolName    = 'Build Agents'
-            GroupName   = 'Build Team'
+            GroupName   = '[MyOrganization]\Build Team'
             isInherited = $false
             Permissions = @(
                 @{
-                    Permission = 'View'
-                    Allow      = $true
-                },
-                @{
-                    Permission = 'Use'
-                    Allow      = $true
-                },
-                @{
-                    Permission = 'Edit'
-                    Allow      = $false
+                    Identity   = '[MyOrganization]\Build Team'
+                    Permission = @{
+                        Use              = 'Allow'
+                        ViewAuthorization = 'Allow'
+                    }
                 }
             )
             Ensure      = 'Present'
@@ -101,22 +97,30 @@ Configuration RestrictProductionPool {
     Node localhost {
         AzDoAgentPoolPermission 'ProdAdminAccess' {
             PoolName    = 'Production Agents'
-            GroupName   = 'DevOps Admins'
+            GroupName   = '[MyOrganization]\DevOps Admins'
             isInherited = $false
             Permissions = @(
-                @{ Permission = 'View'; Allow = $true },
-                @{ Permission = 'Use'; Allow = $true },
-                @{ Permission = 'Edit'; Allow = $true }
+                @{
+                    Identity   = '[MyOrganization]\DevOps Admins'
+                    Permission = @{
+                        Use               = 'Allow'
+                        Manage            = 'Allow'
+                        ViewAuthorization = 'Allow'
+                    }
+                }
             )
             Ensure      = 'Present'
         }
         
         AzDoAgentPoolPermission 'DeveloperRestriction' {
             PoolName    = 'Production Agents'
-            GroupName   = 'Developers'
+            GroupName   = '[MyOrganization]\Developers'
             isInherited = $false
             Permissions = @(
-                @{ Permission = 'Use'; Allow = $false; Deny = $true }
+                @{
+                    Identity   = '[MyOrganization]\Developers'
+                    Permission = @{ Use = 'Deny' }
+                }
             )
             Ensure      = 'Present'
         }
@@ -136,34 +140,39 @@ Configuration MultiPoolPermissions {
     Node localhost {
         AzDoAgentPoolPermission 'BuildPool' {
             PoolName    = 'Linux Build Agents'
-            GroupName   = 'Build Team'
+            GroupName   = '[MyOrganization]\Build Team'
             isInherited = $false
             Permissions = @(
-                @{ Permission = 'View'; Allow = $true },
-                @{ Permission = 'Use'; Allow = $true }
+                @{
+                    Identity   = '[MyOrganization]\Build Team'
+                    Permission = @{ Use = 'Allow'; ViewAuthorization = 'Allow' }
+                }
             )
             Ensure      = 'Present'
         }
         
         AzDoAgentPoolPermission 'TestPool' {
             PoolName    = 'Windows Test Agents'
-            GroupName   = 'QA Team'
+            GroupName   = '[MyOrganization]\QA Team'
             isInherited = $false
             Permissions = @(
-                @{ Permission = 'View'; Allow = $true },
-                @{ Permission = 'Use'; Allow = $true }
+                @{
+                    Identity   = '[MyOrganization]\QA Team'
+                    Permission = @{ Use = 'Allow'; ViewAuthorization = 'Allow' }
+                }
             )
             Ensure      = 'Present'
         }
         
         AzDoAgentPoolPermission 'DeployPool' {
             PoolName    = 'Production Deployment Agents'
-            GroupName   = 'DevOps Team'
+            GroupName   = '[MyOrganization]\DevOps Team'
             isInherited = $false
             Permissions = @(
-                @{ Permission = 'View'; Allow = $true },
-                @{ Permission = 'Use'; Allow = $true },
-                @{ Permission = 'Edit'; Allow = $true }
+                @{
+                    Identity   = '[MyOrganization]\DevOps Team'
+                    Permission = @{ Use = 'Allow'; Manage = 'Allow'; ViewAuthorization = 'Allow' }
+                }
             )
             Ensure      = 'Present'
         }
@@ -200,13 +209,19 @@ Configuration GrantPoolManagement {
     Node localhost {
         AzDoAgentPoolPermission 'PoolManagement' {
             PoolName    = 'Shared Agent Pool'
-            GroupName   = 'Infrastructure Team'
+            GroupName   = '[MyOrganization]\Infrastructure Team'
             isInherited = $false
             Permissions = @(
-                @{ Permission = 'View'; Allow = $true },
-                @{ Permission = 'Use'; Allow = $true },
-                @{ Permission = 'Edit'; Allow = $true },
-                @{ Permission = 'Delete'; Allow = $true }
+                @{
+                    Identity   = '[MyOrganization]\Infrastructure Team'
+                    Permission = @{
+                        Use               = 'Allow'
+                        Manage            = 'Allow'
+                        Create            = 'Allow'
+                        ViewAuthorization = 'Allow'
+                        ManagePermissions = 'Allow'
+                    }
+                }
             )
             Ensure      = 'Present'
         }
@@ -226,11 +241,13 @@ Configuration CustomPoolPermissions {
     Node localhost {
         AzDoAgentPoolPermission 'CustomPermissions' {
             PoolName    = 'Special Use Pool'
-            GroupName   = 'Specialized Team'
+            GroupName   = '[MyOrganization]\Specialized Team'
             isInherited = $false
             Permissions = @(
-                @{ Permission = 'View'; Allow = $true },
-                @{ Permission = 'Use'; Allow = $true }
+                @{
+                    Identity   = '[MyOrganization]\Specialized Team'
+                    Permission = @{ Use = 'Allow'; ViewAuthorization = 'Allow' }
+                }
             )
             Ensure      = 'Present'
         }
@@ -243,13 +260,15 @@ Start-DscConfiguration -Path ./CustomPoolPermissions -Wait -Verbose
 
 ## Important Notes
 
-### Permission Types
+### Permission Bit Names
 
-- **View** - Ability to see the agent pool details and agents
-- **Use** - Ability to use the pool in project queues
-- **Edit** - Ability to modify pool settings and configurations
-- **Delete** - Ability to delete the agent pool
-- **Manage** - Ability to manage agent pool permissions and agents
+The Agent Pool security namespace exposes these bit names (see [Permissions & ACLs](../Permissions.md#azdoagentpoolpermission) for the full table):
+
+- **Use** — Use the pool in project queues/pipelines
+- **Manage** — Manage agents and pool settings (not recommended for broad groups)
+- **Create** — Create new agent pools
+- **ViewAuthorization** — View pool authorization settings
+- **ManagePermissions** — Administer pool permissions (not recommended for broad groups)
 
 ### Organization-Level Resource
 

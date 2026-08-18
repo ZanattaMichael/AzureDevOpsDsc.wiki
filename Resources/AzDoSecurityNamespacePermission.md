@@ -34,10 +34,11 @@ AzDoSecurityNamespacePermission [string] #ResourceName
 
 - **isInherited** [Boolean] - Whether permissions are inherited. Default is `$true`.
 
-- **Permissions** [HashTable[]] - An array of permission hashtables, each containing:
-  - `PermissionBit` - The numeric permission bit or name
-  - `Allow` - Boolean indicating if permission is allowed
-  - `Deny` - Boolean indicating if permission is denied
+- **Permissions** [HashTable[]] - An array of ACE hashtables. Each entry has:
+  - `Identity` - The group or user identity, e.g. `'[ProjectName]\GroupName'` (conventionally matching `GroupName` above)
+  - `Permission` - A hashtable mapping the target namespace's bit names to `'Allow'` or `'Deny'`
+
+  Bit names depend on which `SecurityNamespace` you target. See the Azure DevOps Security Namespace Reference and [Permissions & ACLs](../Permissions.md#azdosecuritynamespacepermission) for guidance.
 
 - **Ensure** [String] - Desired state of the resource:
   - `'Present'` - (default) Permissions should be configured
@@ -71,20 +72,16 @@ Configuration NamespacePermissions {
     Node localhost {
         AzDoSecurityNamespacePermission 'BuildPermissions' {
             SecurityNamespace = 'Build'
-            Token            = 'ProjectToken'
-            GroupName        = 'Developers'
-            isInherited      = $false
-            Permissions      = @(
+            Token             = 'ProjectToken'
+            GroupName         = '[MyProject]\Developers'
+            isInherited       = $false
+            Permissions       = @(
                 @{
-                    PermissionBit = 'Read'
-                    Allow         = $true
-                },
-                @{
-                    PermissionBit = 'Execute'
-                    Allow         = $true
+                    Identity   = '[MyProject]\Developers'
+                    Permission = @{ ViewBuilds = 'Allow'; QueueBuilds = 'Allow' }
                 }
             )
-            Ensure           = 'Present'
+            Ensure            = 'Present'
         }
     }
 }
@@ -100,17 +97,19 @@ Configuration AdvancedPermissions {
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
     
     Node localhost {
-        AzDoSecurityNamespacePermission 'ReleasePermissions' {
-            SecurityNamespace = 'Release'
-            Token            = 'ReleaseDefinitionToken'
-            GroupName        = 'Release Team'
-            isInherited      = $false
-            Permissions      = @(
-                @{ PermissionBit = 'Read'; Allow = $true },
-                @{ PermissionBit = 'Create'; Allow = $true },
-                @{ PermissionBit = 'Edit'; Allow = $true }
+        # Token format varies per namespace — consult the Azure DevOps Security Namespace Reference
+        AzDoSecurityNamespacePermission 'AnalyticsPermissions' {
+            SecurityNamespace = 'AnalyticsViews'
+            Token             = '$/'
+            GroupName         = '[MyProject]\Release Team'
+            isInherited       = $false
+            Permissions       = @(
+                @{
+                    Identity   = '[MyProject]\Release Team'
+                    Permission = @{ Read = 'Allow'; Execute = 'Allow' }
+                }
             )
-            Ensure           = 'Present'
+            Ensure            = 'Present'
         }
     }
 }
@@ -128,27 +127,30 @@ Configuration RestrictNamespaceAccess {
     Node localhost {
         AzDoSecurityNamespacePermission 'AdminAccess' {
             SecurityNamespace = 'AnalyticsViews'
-            Token            = 'ProjectToken'
-            GroupName        = 'Project Admins'
-            isInherited      = $false
-            Permissions      = @(
-                @{ PermissionBit = 'Read'; Allow = $true },
-                @{ PermissionBit = 'Create'; Allow = $true },
-                @{ PermissionBit = 'Edit'; Allow = $true },
-                @{ PermissionBit = 'Delete'; Allow = $true }
+            Token             = '$/'
+            GroupName         = '[MyProject]\Project Admins'
+            isInherited       = $false
+            Permissions       = @(
+                @{
+                    Identity   = '[MyProject]\Project Admins'
+                    Permission = @{ Read = 'Allow'; Execute = 'Allow'; Delete = 'Allow' }
+                }
             )
-            Ensure           = 'Present'
+            Ensure            = 'Present'
         }
         
         AzDoSecurityNamespacePermission 'UserRestriction' {
             SecurityNamespace = 'AnalyticsViews'
-            Token            = 'ProjectToken'
-            GroupName        = 'Developers'
-            isInherited      = $false
-            Permissions      = @(
-                @{ PermissionBit = 'Edit'; Allow = $false; Deny = $true }
+            Token             = '$/'
+            GroupName         = '[MyProject]\Developers'
+            isInherited       = $false
+            Permissions       = @(
+                @{
+                    Identity   = '[MyProject]\Developers'
+                    Permission = @{ Delete = 'Deny' }
+                }
             )
-            Ensure           = 'Present'
+            Ensure            = 'Present'
         }
     }
 }
@@ -182,27 +184,21 @@ Configuration MultiNamespaceConfig {
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
     
     Node localhost {
+        # Prefer dedicated resources (AzDoGitPermission, AzDoIterationPermission)
+        # when one exists. Use AzDoSecurityNamespacePermission for namespaces
+        # that have no dedicated resource.
         AzDoSecurityNamespacePermission 'GitNamespace' {
             SecurityNamespace = 'Git Repositories'
-            Token            = 'RepositoryToken'
-            GroupName        = 'Developers'
-            isInherited      = $false
-            Permissions      = @(
-                @{ PermissionBit = 'Read'; Allow = $true },
-                @{ PermissionBit = 'Write'; Allow = $true }
+            Token             = 'repoV2/<ProjectId>/<RepoId>'
+            GroupName         = '[MyProject]\Developers'
+            isInherited       = $false
+            Permissions       = @(
+                @{
+                    Identity   = '[MyProject]\Developers'
+                    Permission = @{ GenericRead = 'Allow'; GenericContribute = 'Allow' }
+                }
             )
-            Ensure           = 'Present'
-        }
-        
-        AzDoSecurityNamespacePermission 'IterationNamespace' {
-            SecurityNamespace = 'Iteration'
-            Token            = 'ProjectToken'
-            GroupName        = 'Team'
-            isInherited      = $false
-            Permissions      = @(
-                @{ PermissionBit = 'Edit'; Allow = $true }
-            )
-            Ensure           = 'Present'
+            Ensure            = 'Present'
         }
     }
 }

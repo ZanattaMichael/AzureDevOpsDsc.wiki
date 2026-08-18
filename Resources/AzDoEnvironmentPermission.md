@@ -36,10 +36,11 @@ AzDoEnvironmentPermission [string] #ResourceName
 
 - **isInherited** [Boolean] - Specifies whether the permissions are inherited from the project level. Default is `$true`. When set to `$false`, only explicitly assigned permissions apply.
 
-- **Permissions** [Hashtable[]] - An array of hashtables specifying the environment permissions to be assigned. Each hashtable should contain:
-  - `Permission` - The name of the permission (e.g., 'User', 'Admin')
-  - `Allow` - Boolean value indicating whether the permission is allowed
-  - `Deny` - Boolean value indicating whether the permission is explicitly denied
+- **Permissions** [Hashtable[]] - An array of ACE hashtables. Each entry has:
+  - `Identity` - The group or user identity, e.g. `'[ProjectName]\GroupName'` (conventionally matching `GroupName` above)
+  - `Permission` - A hashtable mapping Environment security-namespace bit names to `'Allow'` or `'Deny'`, e.g. `@{ View = 'Allow'; Use = 'Allow' }`
+
+  See [Permissions & ACLs](../Permissions.md#azdoenvironmentpermission) for the full list of valid bit names (`View`, `Manage`, `Use`, `Administer`).
 
 - **Ensure** [String] - Desired state of the resource:
   - `'Present'` - (default) Environment permissions should exist
@@ -72,14 +73,14 @@ Configuration GrantDevEnvironmentAccess {
     
     Node localhost {
         AzDoEnvironmentPermission 'DevelopersDevEnv' {
-            ProjectName = 'MyProject'
+            ProjectName     = 'MyProject'
             EnvironmentName = 'Development'
-            GroupName = 'Developers'
-            isInherited = $false
-            Permissions = @(
+            GroupName       = '[MyProject]\Developers'
+            isInherited     = $false
+            Permissions     = @(
                 @{
-                    Permission = 'User'
-                    Allow = $true
+                    Identity   = '[MyProject]\Developers'
+                    Permission = @{ View = 'Allow'; Use = 'Allow' }
                 }
             )
             Ensure = 'Present'
@@ -99,18 +100,14 @@ Configuration GrantProdEnvironmentAdmin {
     
     Node localhost {
         AzDoEnvironmentPermission 'AdminsProdEnv' {
-            ProjectName = 'MyProject'
+            ProjectName     = 'MyProject'
             EnvironmentName = 'Production'
-            GroupName = 'Release Administrators'
-            isInherited = $false
-            Permissions = @(
+            GroupName       = '[MyProject]\Release Administrators'
+            isInherited     = $false
+            Permissions     = @(
                 @{
-                    Permission = 'User'
-                    Allow = $true
-                },
-                @{
-                    Permission = 'Admin'
-                    Allow = $true
+                    Identity   = '[MyProject]\Release Administrators'
+                    Permission = @{ View = 'Allow'; Use = 'Allow'; Manage = 'Allow' }
                 }
             )
             Ensure = 'Present'
@@ -131,49 +128,60 @@ Configuration ConfigureEnvironmentHierarchy {
     Node localhost {
         # Development environment - All developers can deploy
         AzDoEnvironmentPermission 'DevelopersDevEnv' {
-            ProjectName = 'MyProject'
+            ProjectName     = 'MyProject'
             EnvironmentName = 'Development'
-            GroupName = 'Developers'
-            isInherited = $false
-            Permissions = @(
-                @{ Permission = 'User'; Allow = $true }
+            GroupName       = '[MyProject]\Developers'
+            isInherited     = $false
+            Permissions     = @(
+                @{
+                    Identity   = '[MyProject]\Developers'
+                    Permission = @{ View = 'Allow'; Use = 'Allow' }
+                }
             )
             Ensure = 'Present'
         }
         
         # Staging environment - QA can deploy
         AzDoEnvironmentPermission 'QAStagingEnv' {
-            ProjectName = 'MyProject'
+            ProjectName     = 'MyProject'
             EnvironmentName = 'Staging'
-            GroupName = 'Quality Assurance'
-            isInherited = $false
-            Permissions = @(
-                @{ Permission = 'User'; Allow = $true }
+            GroupName       = '[MyProject]\Quality Assurance'
+            isInherited     = $false
+            Permissions     = @(
+                @{
+                    Identity   = '[MyProject]\Quality Assurance'
+                    Permission = @{ View = 'Allow'; Use = 'Allow' }
+                }
             )
             Ensure = 'Present'
         }
         
         # Production environment - Only Release team can deploy
         AzDoEnvironmentPermission 'ReleaseProdEnv' {
-            ProjectName = 'MyProject'
+            ProjectName     = 'MyProject'
             EnvironmentName = 'Production'
-            GroupName = 'Release Team'
-            isInherited = $false
-            Permissions = @(
-                @{ Permission = 'User'; Allow = $true }
+            GroupName       = '[MyProject]\Release Team'
+            isInherited     = $false
+            Permissions     = @(
+                @{
+                    Identity   = '[MyProject]\Release Team'
+                    Permission = @{ View = 'Allow'; Use = 'Allow' }
+                }
             )
             Ensure = 'Present'
         }
         
         # Production environment admin - Release admins manage approvals/checks
         AzDoEnvironmentPermission 'AdminProdEnv' {
-            ProjectName = 'MyProject'
+            ProjectName     = 'MyProject'
             EnvironmentName = 'Production'
-            GroupName = 'Release Administrators'
-            isInherited = $false
-            Permissions = @(
-                @{ Permission = 'User'; Allow = $true },
-                @{ Permission = 'Admin'; Allow = $true }
+            GroupName       = '[MyProject]\Release Administrators'
+            isInherited     = $false
+            Permissions     = @(
+                @{
+                    Identity   = '[MyProject]\Release Administrators'
+                    Permission = @{ View = 'Allow'; Use = 'Allow'; Manage = 'Allow' }
+                }
             )
             Ensure = 'Present'
         }
@@ -191,15 +199,17 @@ Configuration RestrictEnvironmentAccess {
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
     
     Node localhost {
-        # Only Release team can access production
+        # Deny deployment access to Developers on Production
         AzDoEnvironmentPermission 'RestrictProdEnv' {
-            ProjectName = 'MyProject'
+            ProjectName     = 'MyProject'
             EnvironmentName = 'Production'
-            GroupName = 'Developers'
-            isInherited = $false
-            Permissions = @(
-                @{ Permission = 'User'; Allow = $false },
-                @{ Permission = 'Admin'; Allow = $false }
+            GroupName       = '[MyProject]\Developers'
+            isInherited     = $false
+            Permissions     = @(
+                @{
+                    Identity   = '[MyProject]\Developers'
+                    Permission = @{ Use = 'Deny'; Manage = 'Deny' }
+                }
             )
             Ensure = 'Present'
         }
@@ -215,9 +225,9 @@ Start-DscConfiguration -Path ./RestrictEnvironmentAccess -Wait -Verbose
 ```powershell
 # Get current environment permissions
 $properties = @{
-    ProjectName = 'MyProject'
+    ProjectName     = 'MyProject'
     EnvironmentName = 'Production'
-    GroupName = 'Release Team'
+    GroupName       = '[MyProject]\Release Team'
 }
 
 $result = Invoke-DscResource -Name 'AzDoEnvironmentPermission' `
@@ -229,12 +239,15 @@ $result | Select-Object ProjectName, EnvironmentName, GroupName, isInherited, Pe
 
 # Set new environment permissions
 $setProperties = @{
-    ProjectName = 'MyProject'
+    ProjectName     = 'MyProject'
     EnvironmentName = 'Production'
-    GroupName = 'Release Team'
-    isInherited = $false
-    Permissions = @(
-        @{ Permission = 'User'; Allow = $true }
+    GroupName       = '[MyProject]\Release Team'
+    isInherited     = $false
+    Permissions     = @(
+        @{
+            Identity   = '[MyProject]\Release Team'
+            Permission = @{ View = 'Allow'; Use = 'Allow' }
+        }
     )
     Ensure = 'Present'
 }
@@ -247,10 +260,14 @@ Invoke-DscResource -Name 'AzDoEnvironmentPermission' `
 
 ## Important Notes
 
-### Environment Permissions
+### Permission Bit Names
 
-- **User** - Allows users/groups to deploy to the environment via pipelines
-- **Admin** - Allows users to manage approvals, checks, and permissions on the environment
+The Environment security namespace exposes these bit names (see [Permissions & ACLs](../Permissions.md#azdoenvironmentpermission) for the full table):
+
+- **View** — View environment details
+- **Use** — Use the environment in pipeline deployments
+- **Manage** — Manage approvals, checks, and settings on the environment
+- **Administer** — Administer environment permissions (grant sparingly)
 
 ### Environment Types
 

@@ -34,10 +34,11 @@ AzDoServiceConnectionPermission [string] #ResourceName
 
 - **isInherited** [Boolean] - Whether permissions are inherited from the project level. Default is `$true`.
 
-- **Permissions** [HashTable[]] - An array of permission hashtables, each containing:
-  - `Permission` - The permission name (e.g., 'Use', 'Edit', 'Delete', 'Manage')
-  - `Allow` - Boolean indicating if permission is allowed
-  - `Deny` - Boolean indicating if permission is denied
+- **Permissions** [HashTable[]] - An array of ACE hashtables. Each entry has:
+  - `Identity` - The group or user identity, e.g. `'[ProjectName]\GroupName'` (conventionally matching `GroupName` above)
+  - `Permission` - A hashtable mapping Service Endpoint security-namespace bit names to `'Allow'` or `'Deny'`, e.g. `@{ Use = 'Allow'; ViewEndpoint = 'Allow' }`
+
+  See [Permissions & ACLs](../Permissions.md#azdoserviceconnectionpermission) for the full list of valid bit names (`Use`, `Administer`, `Create`, `ViewAuthorization`, `ViewEndpoint`).
 
 - **Ensure** [String] - Desired state of the resource:
   - `'Present'` - (default) Permissions should be configured
@@ -70,21 +71,17 @@ Configuration GrantServiceConnectionAccess {
     
     Node localhost {
         AzDoServiceConnectionPermission 'AzureDevAccess' {
-            ProjectName     = 'MyProject'
-            ConnectionName  = 'Azure Dev Subscription'
-            GroupName       = 'Development Team'
-            isInherited     = $false
-            Permissions     = @(
+            ProjectName    = 'MyProject'
+            ConnectionName = 'Azure Dev Subscription'
+            GroupName      = '[MyProject]\Development Team'
+            isInherited    = $false
+            Permissions    = @(
                 @{
-                    Permission = 'Use'
-                    Allow      = $true
-                },
-                @{
-                    Permission = 'Edit'
-                    Allow      = $false
+                    Identity   = '[MyProject]\Development Team'
+                    Permission = @{ Use = 'Allow'; ViewEndpoint = 'Allow' }
                 }
             )
-            Ensure          = 'Present'
+            Ensure         = 'Present'
         }
     }
 }
@@ -101,26 +98,31 @@ Configuration RestrictProductionConnection {
     
     Node localhost {
         AzDoServiceConnectionPermission 'ProdAccess' {
-            ProjectName     = 'MyProject'
-            ConnectionName  = 'Azure Production Subscription'
-            GroupName       = 'DevOps Team'
-            isInherited     = $false
-            Permissions     = @(
-                @{ Permission = 'Use'; Allow = $true },
-                @{ Permission = 'Edit'; Allow = $true }
+            ProjectName    = 'MyProject'
+            ConnectionName = 'Azure Production Subscription'
+            GroupName      = '[MyProject]\DevOps Team'
+            isInherited    = $false
+            Permissions    = @(
+                @{
+                    Identity   = '[MyProject]\DevOps Team'
+                    Permission = @{ Use = 'Allow'; ViewEndpoint = 'Allow'; Administer = 'Allow' }
+                }
             )
-            Ensure          = 'Present'
+            Ensure         = 'Present'
         }
         
         AzDoServiceConnectionPermission 'DeveloperRestriction' {
-            ProjectName     = 'MyProject'
-            ConnectionName  = 'Azure Production Subscription'
-            GroupName       = 'Developers'
-            isInherited     = $false
-            Permissions     = @(
-                @{ Permission = 'Use'; Allow = $false; Deny = $true }
+            ProjectName    = 'MyProject'
+            ConnectionName = 'Azure Production Subscription'
+            GroupName      = '[MyProject]\Developers'
+            isInherited    = $false
+            Permissions    = @(
+                @{
+                    Identity   = '[MyProject]\Developers'
+                    Permission = @{ Use = 'Deny' }
+                }
             )
-            Ensure          = 'Present'
+            Ensure         = 'Present'
         }
     }
 }
@@ -137,38 +139,45 @@ Configuration MultiServiceConnections {
     
     Node localhost {
         AzDoServiceConnectionPermission 'DevAzure' {
-            ProjectName     = 'MyProject'
-            ConnectionName  = 'Azure Dev'
-            GroupName       = 'Developers'
-            isInherited     = $false
-            Permissions     = @(
-                @{ Permission = 'Use'; Allow = $true },
-                @{ Permission = 'Edit'; Allow = $true }
+            ProjectName    = 'MyProject'
+            ConnectionName = 'Azure Dev'
+            GroupName      = '[MyProject]\Developers'
+            isInherited    = $false
+            Permissions    = @(
+                @{
+                    Identity   = '[MyProject]\Developers'
+                    Permission = @{ Use = 'Allow'; ViewEndpoint = 'Allow' }
+                }
             )
-            Ensure          = 'Present'
+            Ensure         = 'Present'
         }
         
         AzDoServiceConnectionPermission 'AWS' {
-            ProjectName     = 'MyProject'
-            ConnectionName  = 'AWS Deployment'
-            GroupName       = 'DevOps Team'
-            isInherited     = $false
-            Permissions     = @(
-                @{ Permission = 'Use'; Allow = $true },
-                @{ Permission = 'Edit'; Allow = $true }
+            ProjectName    = 'MyProject'
+            ConnectionName = 'AWS Deployment'
+            GroupName      = '[MyProject]\DevOps Team'
+            isInherited    = $false
+            Permissions    = @(
+                @{
+                    Identity   = '[MyProject]\DevOps Team'
+                    Permission = @{ Use = 'Allow'; ViewEndpoint = 'Allow'; Administer = 'Allow' }
+                }
             )
-            Ensure          = 'Present'
+            Ensure         = 'Present'
         }
         
         AzDoServiceConnectionPermission 'DockerHub' {
-            ProjectName     = 'MyProject'
-            ConnectionName  = 'Docker Hub Registry'
-            GroupName       = 'Developers'
-            isInherited     = $false
-            Permissions     = @(
-                @{ Permission = 'Use'; Allow = $true }
+            ProjectName    = 'MyProject'
+            ConnectionName = 'Docker Hub Registry'
+            GroupName      = '[MyProject]\Developers'
+            isInherited    = $false
+            Permissions    = @(
+                @{
+                    Identity   = '[MyProject]\Developers'
+                    Permission = @{ Use = 'Allow'; ViewEndpoint = 'Allow' }
+                }
             )
-            Ensure          = 'Present'
+            Ensure         = 'Present'
         }
     }
 }
@@ -203,14 +212,17 @@ Configuration AllowPipelineServiceAccess {
     
     Node localhost {
         AzDoServiceConnectionPermission 'PipelineAzureAccess' {
-            ProjectName     = 'MyProject'
-            ConnectionName  = 'Azure Dev Subscription'
-            GroupName       = 'Pipeline Service'
-            isInherited     = $false
-            Permissions     = @(
-                @{ Permission = 'Use'; Allow = $true }
+            ProjectName    = 'MyProject'
+            ConnectionName = 'Azure Dev Subscription'
+            GroupName      = '[MyProject]\Pipeline Service'
+            isInherited    = $false
+            Permissions    = @(
+                @{
+                    Identity   = '[MyProject]\Pipeline Service'
+                    Permission = @{ Use = 'Allow'; ViewEndpoint = 'Allow' }
+                }
             )
-            Ensure          = 'Present'
+            Ensure         = 'Present'
         }
     }
 }
@@ -221,12 +233,15 @@ Start-DscConfiguration -Path ./AllowPipelineServiceAccess -Wait -Verbose
 
 ## Important Notes
 
-### Permission Types
+### Permission Bit Names
 
-- **Use** - Ability to use the service connection in pipelines
-- **Edit** - Ability to modify the service connection credentials/configuration
-- **Delete** - Ability to delete the service connection
-- **Manage** - Ability to manage service connection permissions
+The Service Endpoint security namespace exposes these bit names (see [Permissions & ACLs](../Permissions.md#azdoserviceconnectionpermission) for the full table):
+
+- **Use** — Use the service connection in pipelines
+- **Administer** — Administer service connection permissions (not recommended for broad groups)
+- **Create** — Create service connections
+- **ViewAuthorization** — View service connection authorization settings
+- **ViewEndpoint** — View service connection details
 
 ### Service Connection Types
 

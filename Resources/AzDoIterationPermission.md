@@ -31,11 +31,11 @@ AzDoIterationPermission [string] #ResourceName
 
 - **isInherited** [Boolean] - Whether the permissions are inherited from the parent iteration. Default is `$true`.
 
-- **Permissions** [HashTable[]] - An array of permission hashtables, each containing:
-  - `Identity` - The group or user identity
-  - `Permission` - The permission type (e.g., 'Edit', 'View', 'Delete')
-  - `Allow` - Boolean indicating if permission is allowed
-  - `Deny` - Boolean indicating if permission is denied
+- **Permissions** [HashTable[]] - An array of ACE hashtables. Each entry has:
+  - `Identity` - The group or user identity, e.g. `'[ProjectName]\TeamName'`
+  - `Permission` - A hashtable mapping Iteration security-namespace bit names to `'Allow'` or `'Deny'`, e.g. `@{ WORK_ITEM_READ = 'Allow'; GENERIC_WRITE = 'Allow' }`
+
+  See [Permissions & ACLs](../Permissions.md#azdoareapermission--azdoiterationpermission) for the full list of valid bit names (`GENERIC_READ`, `GENERIC_WRITE`, `CREATE_CHILDREN`, `DELETE`, `WORK_ITEM_READ`, `WORK_ITEM_WRITE`, `MANAGE_TEST_PLANS`, `MANAGE_TEST_SUITES`).
 
 - **Ensure** [String] - Desired state of the resource:
   - `'Present'` - (default) Permissions should be configured
@@ -72,20 +72,19 @@ Configuration GrantIterationPermissions {
             isInherited   = $false
             Permissions   = @(
                 @{
-                    Identity   = 'Development Team'
-                    Permission = 'Edit'
-                    Allow      = $true
+                    Identity   = '[MyProject]\Development Team'
+                    Permission = @{
+                        WORK_ITEM_READ  = 'Allow'
+                        WORK_ITEM_WRITE = 'Allow'
+                    }
                 },
                 @{
-                    Identity   = 'QA Team'
-                    Permission = 'View'
-                    Allow      = $true
+                    Identity   = '[MyProject]\QA Team'
+                    Permission = @{ WORK_ITEM_READ = 'Allow' }
                 },
                 @{
-                    Identity   = 'Contractors'
-                    Permission = 'Edit'
-                    Allow      = $false
-                    Deny       = $true
+                    Identity   = '[MyProject]\Contractors'
+                    Permission = @{ WORK_ITEM_WRITE = 'Deny' }
                 }
             )
             Ensure = 'Present'
@@ -110,23 +109,21 @@ Configuration ConfigureSprintPermissions {
             isInherited   = $false
             Permissions   = @(
                 @{
-                    Identity   = 'Sprint 1 Team'
-                    Permission = 'Edit'
-                    Allow      = $true
+                    Identity   = '[MyProject]\Sprint 1 Team'
+                    Permission = @{ GENERIC_WRITE = 'Allow' }
                 }
             )
             Ensure = 'Present'
         }
-        
+
         AzDoIterationPermission 'Sprint2' {
             ProjectName   = 'MyProject'
             IterationPath = 'MyProject\Sprint 2'
             isInherited   = $false
             Permissions   = @(
                 @{
-                    Identity   = 'Sprint 2 Team'
-                    Permission = 'Edit'
-                    Allow      = $true
+                    Identity   = '[MyProject]\Sprint 2 Team'
+                    Permission = @{ GENERIC_WRITE = 'Allow' }
                 }
             )
             Ensure = 'Present'
@@ -151,14 +148,12 @@ Configuration DisableIterationInheritance {
             isInherited   = $false
             Permissions   = @(
                 @{
-                    Identity   = 'Project Admins'
-                    Permission = 'Edit'
-                    Allow      = $true
+                    Identity   = '[MyProject]\Project Admins'
+                    Permission = @{ GENERIC_WRITE = 'Allow' }
                 },
                 @{
-                    Identity   = 'Developers'
-                    Permission = 'View'
-                    Allow      = $true
+                    Identity   = '[MyProject]\Developers'
+                    Permission = @{ GENERIC_READ = 'Allow' }
                 }
             )
             Ensure = 'Present'
@@ -200,15 +195,12 @@ Configuration RestrictArchivedSprint {
             isInherited   = $false
             Permissions   = @(
                 @{
-                    Identity   = 'Team Leads'
-                    Permission = 'View'
-                    Allow      = $true
+                    Identity   = '[MyProject]\Team Leads'
+                    Permission = @{ GENERIC_READ = 'Allow' }
                 },
                 @{
-                    Identity   = 'Developers'
-                    Permission = 'Edit'
-                    Allow      = $false
-                    Deny       = $true
+                    Identity   = '[MyProject]\Developers'
+                    Permission = @{ GENERIC_WRITE = 'Deny' }
                 }
             )
             Ensure = 'Present'
@@ -243,11 +235,16 @@ Start-DscConfiguration -Path ./RemoveIterationPermissions -Wait -Verbose
 
 ### Permission Types
 
-- **Edit** - Ability to edit work items in the iteration
-- **View** - Ability to view work items in the iteration
-- **Delete** - Ability to delete work items from the iteration
-- **Create Child Items** - Ability to create child work items
-- **Manage Test Plans** - Ability to manage test plans for the iteration
+The Iteration security namespace exposes these bit names (see [Permissions & ACLs](../Permissions.md) for the full table):
+
+- **GENERIC_READ** - View this node
+- **GENERIC_WRITE** - Edit this node
+- **CREATE_CHILDREN** - Create child nodes
+- **DELETE** - Delete this node
+- **WORK_ITEM_READ** - View work items in this node
+- **WORK_ITEM_WRITE** - Edit work items in this node
+- **MANAGE_TEST_PLANS** - Manage test plans
+- **MANAGE_TEST_SUITES** - Manage test suites
 
 ### Iteration Hierarchy
 

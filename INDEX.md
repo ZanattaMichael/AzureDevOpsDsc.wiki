@@ -12,6 +12,8 @@ The wiki is organized into several key sections to help you find what you need:
 |------|---------|----------|
 | [Home](Home.md) | Overview and quick start | Getting started, module features |
 | [Resources](Resources.md) | Resource reference organized by category | Finding specific resources |
+| [Permissions & ACLs](Permissions.md) | Permission/ACL concepts, full bit-name reference, pitfalls | Configuring or troubleshooting any permission resource |
+| [LCM Configuration](LCMConfiguration.md) | How AZDO-DSC-LCM applies configurations at scale | Deploying with AZDO-DSC-LCM |
 | [Authentication](Authentication.md) | Authentication methods and setup | Configuring authentication |
 | [Best Practices](BestPractices.md) | Guidelines and recommendations | Improving implementations |
 | [Examples](Examples.md) | Practical scenarios and workflows | Learning by example |
@@ -152,9 +154,9 @@ Choose based on your scenario. [Learn more](Authentication.md)
 3. Use [AzDoTeamMember](Resources/) for team members
 
 ### Configure Permissions
-1. Review [Best Practices - Permission Management](BestPractices.md)
+1. Start at [Permissions & ACLs](Permissions.md) for the concepts and full bit-name reference
 2. Check [Example: Permission Management](Examples.md#permission-management)
-3. Reference appropriate permission resources
+3. Open the specific permission resource's page for detailed syntax
 
 ### Set Up Pipelines
 1. Review [Example: Pipeline Setup](Examples.md#pipeline-and-cicd-setup)
@@ -260,9 +262,10 @@ See [Resources/README.md](Resources/README.md) for detailed guidelines.
 
 ### Common Searches
 - How do I create a project? → [AzDoProject](Resources/AzDoProject.md)
-- How do I manage permissions? → [Permission Resources](Resources.md#permissions--security)
+- How do I manage permissions or ACLs? → [Permissions & ACLs](Permissions.md)
 - How do I set up a pipeline? → [Pipeline Example](Examples.md#pipeline-and-cicd-setup)
 - How do I authenticate? → [Authentication Guide](Authentication.md)
+- How do I apply configuration at scale / use the LCM? → [LCM Configuration](LCMConfiguration.md)
 
 ## 🆘 Need Help?
 

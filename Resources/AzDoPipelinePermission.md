@@ -34,10 +34,11 @@ AzDoPipelinePermission [string] #ResourceName
 
 - **isInherited** [Boolean] - Whether permissions are inherited from the project level. Default is `$true`.
 
-- **Permissions** [HashTable[]] - An array of permission hashtables, each containing:
-  - `Permission` - The permission name (e.g., 'View', 'Edit', 'Execute', 'Delete', 'Manage')
-  - `Allow` - Boolean indicating if permission is allowed
-  - `Deny` - Boolean indicating if permission is denied
+- **Permissions** [HashTable[]] - An array of ACE hashtables. Each entry has:
+  - `Identity` - The group or user identity, e.g. `'[ProjectName]\GroupName'` (conventionally matching `GroupName` above)
+  - `Permission` - A hashtable mapping Build security-namespace bit names to `'Allow'` or `'Deny'`, e.g. `@{ ViewBuilds = 'Allow'; QueueBuilds = 'Allow' }`
+
+  See [Permissions & ACLs](../Permissions.md#azdopipelinepermission) for the full list of valid bit names.
 
 - **Ensure** [String] - Desired state of the resource:
   - `'Present'` - (default) Permissions should be configured
@@ -70,22 +71,19 @@ Configuration GrantPipelineAccess {
     
     Node localhost {
         AzDoPipelinePermission 'CIPipelineAccess' {
-            ProjectName = 'MyProject'
+            ProjectName  = 'MyProject'
             PipelineName = 'CI-Build'
-            GroupName = 'Development Team'
-            isInherited = $false
-            Permissions = @(
+            GroupName    = '[MyProject]\Development Team'
+            isInherited  = $false
+            Permissions  = @(
                 @{
-                    Permission = 'View'
-                    Allow = $true
-                },
-                @{
-                    Permission = 'Execute'
-                    Allow = $true
-                },
-                @{
-                    Permission = 'Edit'
-                    Allow = $false
+                    Identity   = '[MyProject]\Development Team'
+                    Permission = @{
+                        ViewBuilds          = 'Allow'
+                        QueueBuilds         = 'Allow'
+                        ViewBuildDefinition = 'Allow'
+                        EditBuildDefinition = 'Deny'
+                    }
                 }
             )
             Ensure = 'Present'
@@ -105,26 +103,38 @@ Configuration MultiPipelinePermissions {
     
     Node localhost {
         AzDoPipelinePermission 'CIPipelinePermission' {
-            ProjectName = 'MyProject'
+            ProjectName  = 'MyProject'
             PipelineName = 'CI-Build'
-            GroupName = 'Developers'
-            isInherited = $false
-            Permissions = @(
-                @{ Permission = 'View'; Allow = $true },
-                @{ Permission = 'Execute'; Allow = $true }
+            GroupName    = '[MyProject]\Developers'
+            isInherited  = $false
+            Permissions  = @(
+                @{
+                    Identity   = '[MyProject]\Developers'
+                    Permission = @{
+                        ViewBuilds          = 'Allow'
+                        QueueBuilds         = 'Allow'
+                        ViewBuildDefinition = 'Allow'
+                    }
+                }
             )
             Ensure = 'Present'
         }
         
         AzDoPipelinePermission 'CDPipelinePermission' {
-            ProjectName = 'MyProject'
+            ProjectName  = 'MyProject'
             PipelineName = 'CD-Release'
-            GroupName = 'DevOps Team'
-            isInherited = $false
-            Permissions = @(
-                @{ Permission = 'View'; Allow = $true },
-                @{ Permission = 'Execute'; Allow = $true },
-                @{ Permission = 'Edit'; Allow = $true }
+            GroupName    = '[MyProject]\DevOps Team'
+            isInherited  = $false
+            Permissions  = @(
+                @{
+                    Identity   = '[MyProject]\DevOps Team'
+                    Permission = @{
+                        ViewBuilds          = 'Allow'
+                        QueueBuilds         = 'Allow'
+                        ViewBuildDefinition = 'Allow'
+                        EditBuildDefinition = 'Allow'
+                    }
+                }
             )
             Ensure = 'Present'
         }
@@ -142,28 +152,41 @@ Configuration RestrictCriticalPipeline {
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
     
     Node localhost {
-        AzDoPipelinePermission 'ProductionRelease' {
-            ProjectName = 'MyProject'
+        AzDoPipelinePermission 'ProductionReleaseAdmins' {
+            ProjectName  = 'MyProject'
             PipelineName = 'Production-Release'
-            GroupName = 'Project Admins'
-            isInherited = $false
-            Permissions = @(
-                @{ Permission = 'View'; Allow = $true },
-                @{ Permission = 'Execute'; Allow = $true },
-                @{ Permission = 'Edit'; Allow = $true },
-                @{ Permission = 'Delete'; Allow = $true }
+            GroupName    = '[MyProject]\Project Admins'
+            isInherited  = $false
+            Permissions  = @(
+                @{
+                    Identity   = '[MyProject]\Project Admins'
+                    Permission = @{
+                        ViewBuilds            = 'Allow'
+                        QueueBuilds           = 'Allow'
+                        ViewBuildDefinition   = 'Allow'
+                        EditBuildDefinition   = 'Allow'
+                        DeleteBuildDefinition = 'Allow'
+                        AdministerBuildPermissions = 'Allow'
+                    }
+                }
             )
             Ensure = 'Present'
         }
         
-        AzDoPipelinePermission 'ProductionReleaseRestrictOthers' {
-            ProjectName = 'MyProject'
+        AzDoPipelinePermission 'ProductionReleaseRestrictDevelopers' {
+            ProjectName  = 'MyProject'
             PipelineName = 'Production-Release'
-            GroupName = 'Developers'
-            isInherited = $false
-            Permissions = @(
-                @{ Permission = 'Execute'; Allow = $false; Deny = $true },
-                @{ Permission = 'Edit'; Allow = $false; Deny = $true }
+            GroupName    = '[MyProject]\Developers'
+            isInherited  = $false
+            Permissions  = @(
+                @{
+                    Identity   = '[MyProject]\Developers'
+                    Permission = @{
+                        ViewBuilds          = 'Allow'
+                        QueueBuilds         = 'Deny'
+                        EditBuildDefinition = 'Deny'
+                    }
+                }
             )
             Ensure = 'Present'
         }
@@ -200,13 +223,19 @@ Configuration DisableInheritance {
     
     Node localhost {
         AzDoPipelinePermission 'CustomPipelinePermission' {
-            ProjectName = 'MyProject'
+            ProjectName  = 'MyProject'
             PipelineName = 'SpecialPipeline'
-            GroupName = 'Special Team'
-            isInherited = $false
-            Permissions = @(
-                @{ Permission = 'View'; Allow = $true },
-                @{ Permission = 'Execute'; Allow = $true }
+            GroupName    = '[MyProject]\Special Team'
+            isInherited  = $false
+            Permissions  = @(
+                @{
+                    Identity   = '[MyProject]\Special Team'
+                    Permission = @{
+                        ViewBuilds          = 'Allow'
+                        QueueBuilds         = 'Allow'
+                        ViewBuildDefinition = 'Allow'
+                    }
+                }
             )
             Ensure = 'Present'
         }
@@ -219,13 +248,20 @@ Start-DscConfiguration -Path ./DisableInheritance -Wait -Verbose
 
 ## Important Notes
 
-### Permission Types
+### Permission Bit Names
 
-- **View** - Ability to see the pipeline and its details
-- **Edit** - Ability to modify pipeline configuration and YAML
-- **Execute** - Ability to queue/run the pipeline
-- **Delete** - Ability to delete the pipeline
-- **Manage** - Ability to manage pipeline permissions and settings
+The Build security namespace exposes these bit names (see [Permissions & ACLs](../Permissions.md#azdopipelinepermission) for the full table):
+
+- **ViewBuilds** — View builds
+- **QueueBuilds** — Queue builds (trigger a run)
+- **StopBuilds** — Stop builds
+- **ViewBuildDefinition** — View build pipeline
+- **EditBuildDefinition** — Edit build pipeline
+- **DeleteBuildDefinition** — Delete build pipeline
+- **DeleteBuilds** — Delete build records
+- **RetainIndefinitely** — Retain build indefinitely
+- **ManageBuildQueue** — Manage build queue
+- **AdministerBuildPermissions** — Administer build permissions (grant sparingly)
 
 ### Inheritance
 

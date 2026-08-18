@@ -34,10 +34,11 @@ AzDoVariableGroupPermission [string] #ResourceName
 
 - **isInherited** [Boolean] - Whether permissions are inherited from the project level. Default is `$true`.
 
-- **Permissions** [HashTable[]] - An array of permission hashtables, each containing:
-  - `Permission` - The permission name (e.g., 'View', 'Edit', 'Use', 'Delete', 'Manage')
-  - `Allow` - Boolean indicating if permission is allowed
-  - `Deny` - Boolean indicating if permission is denied
+- **Permissions** [HashTable[]] - An array of ACE hashtables. Each entry has:
+  - `Identity` - The group or user identity, e.g. `'[ProjectName]\GroupName'` (conventionally matching `GroupName` above)
+  - `Permission` - A hashtable mapping Variable Group (Library) security-namespace bit names to `'Allow'` or `'Deny'`, e.g. `@{ View = 'Allow'; Use = 'Allow' }`
+
+  See [Permissions & ACLs](../Permissions.md#azdovariablegrouppermission) for the full list of valid bit names (`View`, `Administer`, `Create`, `ViewSecrets`, `Use`, `Owner`).
 
 - **Ensure** [String] - Desired state of the resource:
   - `'Present'` - (default) Permissions should be configured
@@ -72,20 +73,12 @@ Configuration GrantVariableGroupAccess {
         AzDoVariableGroupPermission 'SharedVarsAccess' {
             ProjectName       = 'MyProject'
             VariableGroupName = 'SharedVariables'
-            GroupName         = 'Development Team'
+            GroupName         = '[MyProject]\Development Team'
             isInherited       = $false
             Permissions       = @(
                 @{
-                    Permission = 'View'
-                    Allow      = $true
-                },
-                @{
-                    Permission = 'Use'
-                    Allow      = $true
-                },
-                @{
-                    Permission = 'Edit'
-                    Allow      = $false
+                    Identity   = '[MyProject]\Development Team'
+                    Permission = @{ View = 'Allow'; Use = 'Allow' }
                 }
             )
             Ensure            = 'Present'
@@ -107,13 +100,18 @@ Configuration RestrictSensitiveVariables {
         AzDoVariableGroupPermission 'AdminAccess' {
             ProjectName       = 'MyProject'
             VariableGroupName = 'Production Secrets'
-            GroupName         = 'Project Admins'
+            GroupName         = '[MyProject]\Project Admins'
             isInherited       = $false
             Permissions       = @(
-                @{ Permission = 'View'; Allow = $true },
-                @{ Permission = 'Use'; Allow = $true },
-                @{ Permission = 'Edit'; Allow = $true },
-                @{ Permission = 'Delete'; Allow = $true }
+                @{
+                    Identity   = '[MyProject]\Project Admins'
+                    Permission = @{
+                        View       = 'Allow'
+                        Use        = 'Allow'
+                        Administer = 'Allow'
+                        ViewSecrets = 'Allow'
+                    }
+                }
             )
             Ensure            = 'Present'
         }
@@ -121,11 +119,13 @@ Configuration RestrictSensitiveVariables {
         AzDoVariableGroupPermission 'DeveloperRestriction' {
             ProjectName       = 'MyProject'
             VariableGroupName = 'Production Secrets'
-            GroupName         = 'Developers'
+            GroupName         = '[MyProject]\Developers'
             isInherited       = $false
             Permissions       = @(
-                @{ Permission = 'Edit'; Allow = $false; Deny = $true },
-                @{ Permission = 'Delete'; Allow = $false; Deny = $true }
+                @{
+                    Identity   = '[MyProject]\Developers'
+                    Permission = @{ Administer = 'Deny'; ViewSecrets = 'Deny' }
+                }
             )
             Ensure            = 'Present'
         }
@@ -146,11 +146,13 @@ Configuration MultiVariableGroupPermissions {
         AzDoVariableGroupPermission 'SharedVars' {
             ProjectName       = 'MyProject'
             VariableGroupName = 'Shared Variables'
-            GroupName         = 'Development Team'
+            GroupName         = '[MyProject]\Development Team'
             isInherited       = $false
             Permissions       = @(
-                @{ Permission = 'View'; Allow = $true },
-                @{ Permission = 'Use'; Allow = $true }
+                @{
+                    Identity   = '[MyProject]\Development Team'
+                    Permission = @{ View = 'Allow'; Use = 'Allow' }
+                }
             )
             Ensure            = 'Present'
         }
@@ -158,12 +160,13 @@ Configuration MultiVariableGroupPermissions {
         AzDoVariableGroupPermission 'BuildVars' {
             ProjectName       = 'MyProject'
             VariableGroupName = 'Build Configuration'
-            GroupName         = 'Build Admins'
+            GroupName         = '[MyProject]\Build Admins'
             isInherited       = $false
             Permissions       = @(
-                @{ Permission = 'View'; Allow = $true },
-                @{ Permission = 'Use'; Allow = $true },
-                @{ Permission = 'Edit'; Allow = $true }
+                @{
+                    Identity   = '[MyProject]\Build Admins'
+                    Permission = @{ View = 'Allow'; Use = 'Allow'; Administer = 'Allow' }
+                }
             )
             Ensure            = 'Present'
         }
@@ -171,11 +174,13 @@ Configuration MultiVariableGroupPermissions {
         AzDoVariableGroupPermission 'DeployVars' {
             ProjectName       = 'MyProject'
             VariableGroupName = 'Deployment Settings'
-            GroupName         = 'Release Team'
+            GroupName         = '[MyProject]\Release Team'
             isInherited       = $false
             Permissions       = @(
-                @{ Permission = 'View'; Allow = $true },
-                @{ Permission = 'Use'; Allow = $true }
+                @{
+                    Identity   = '[MyProject]\Release Team'
+                    Permission = @{ View = 'Allow'; Use = 'Allow' }
+                }
             )
             Ensure            = 'Present'
         }
@@ -214,11 +219,13 @@ Configuration AllowPipelineUsage {
         AzDoVariableGroupPermission 'PipelineUsage' {
             ProjectName       = 'MyProject'
             VariableGroupName = 'Pipeline Variables'
-            GroupName         = 'Pipeline Users'
+            GroupName         = '[MyProject]\Pipeline Users'
             isInherited       = $false
             Permissions       = @(
-                @{ Permission = 'View'; Allow = $true },
-                @{ Permission = 'Use'; Allow = $true }
+                @{
+                    Identity   = '[MyProject]\Pipeline Users'
+                    Permission = @{ View = 'Allow'; Use = 'Allow' }
+                }
             )
             Ensure            = 'Present'
         }
@@ -231,13 +238,16 @@ Start-DscConfiguration -Path ./AllowPipelineUsage -Wait -Verbose
 
 ## Important Notes
 
-### Permission Types
+### Permission Bit Names
 
-- **View** - Ability to see variable group and its variables
-- **Use** - Ability to use the variable group in pipelines
-- **Edit** - Ability to modify variables in the group
-- **Delete** - Ability to delete the variable group
-- **Manage** - Ability to manage variable group permissions
+The Library (variable group) security namespace exposes these bit names (see [Permissions & ACLs](../Permissions.md#azdovariablegrouppermission) for the full table):
+
+- **View** — View library item and its variables
+- **Use** — Use the variable group in pipelines
+- **Administer** — Administer library item (manage and delete; not recommended for broad groups)
+- **Create** — Create new library items
+- **ViewSecrets** — View secret variable values
+- **Owner** — Owner-level access (not recommended for broad groups)
 
 ### Inheritance
 

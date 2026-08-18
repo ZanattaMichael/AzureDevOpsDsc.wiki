@@ -33,10 +33,11 @@ AzDoProjectPermission [string] #ResourceName
 
 - **isInherited** [Boolean] - Specifies whether the permissions are inherited from the organization level. Default is `$true`. When set to `$false`, only explicitly assigned permissions apply.
 
-- **Permissions** [Hashtable[]] - An array of hashtables specifying the project-level permissions to be assigned. Each hashtable should contain:
-  - `Permission` - The name of the permission (e.g., 'Read', 'Edit', 'Delete', 'Administer', 'Contribute', 'Rename')
-  - `Allow` - Boolean value indicating whether the permission is allowed
-  - `Deny` - Boolean value indicating whether the permission is explicitly denied
+- **Permissions** [Hashtable[]] - An array of ACE hashtables. Each entry has:
+  - `Identity` - The group or user identity, e.g. `'[ProjectName]\GroupName'` (conventionally matching `GroupName` above)
+  - `Permission` - A hashtable mapping Project security-namespace bit names to `'Allow'` or `'Deny'`, e.g. `@{ GENERIC_READ = 'Allow'; GENERIC_WRITE = 'Allow' }`
+
+  See [Permissions & ACLs](../Permissions.md#azdoprojectpermission) for the full list of valid bit names (`GENERIC_READ`, `GENERIC_WRITE`, `DELETE`, `RENAME`, `WORK_ITEM_DELETE`, `WORK_ITEM_MOVE`, etc.).
 
 - **Ensure** [String] - Desired state of the resource:
   - `'Present'` - (default) Project permissions should exist
@@ -69,12 +70,12 @@ Configuration GrantProjectRead {
     Node localhost {
         AzDoProjectPermission 'ReadersProjectAccess' {
             ProjectName = 'MyProject'
-            GroupName = 'Readers'
+            GroupName   = '[MyProject]\Readers'
             isInherited = $false
             Permissions = @(
                 @{
-                    Permission = 'Read'
-                    Allow = $true
+                    Identity   = '[MyProject]\Readers'
+                    Permission = @{ GENERIC_READ = 'Allow' }
                 }
             )
             Ensure = 'Present'
@@ -95,20 +96,15 @@ Configuration GrantProjectContribute {
     Node localhost {
         AzDoProjectPermission 'ContributorsProjectAccess' {
             ProjectName = 'MyProject'
-            GroupName = 'Contributors'
+            GroupName   = '[MyProject]\Contributors'
             isInherited = $false
             Permissions = @(
                 @{
-                    Permission = 'Read'
-                    Allow = $true
-                },
-                @{
-                    Permission = 'Contribute'
-                    Allow = $true
-                },
-                @{
-                    Permission = 'Edit'
-                    Allow = $true
+                    Identity   = '[MyProject]\Contributors'
+                    Permission = @{
+                        GENERIC_READ  = 'Allow'
+                        GENERIC_WRITE = 'Allow'
+                    }
                 }
             )
             Ensure = 'Present'
@@ -129,24 +125,17 @@ Configuration GrantProjectAdmin {
     Node localhost {
         AzDoProjectPermission 'AdminsProjectAccess' {
             ProjectName = 'MyProject'
-            GroupName = 'Project Administrators'
+            GroupName   = '[MyProject]\Project Administrators'
             isInherited = $false
             Permissions = @(
                 @{
-                    Permission = 'Read'
-                    Allow = $true
-                },
-                @{
-                    Permission = 'Edit'
-                    Allow = $true
-                },
-                @{
-                    Permission = 'Delete'
-                    Allow = $true
-                },
-                @{
-                    Permission = 'Administer'
-                    Allow = $true
+                    Identity   = '[MyProject]\Project Administrators'
+                    Permission = @{
+                        GENERIC_READ  = 'Allow'
+                        GENERIC_WRITE = 'Allow'
+                        RENAME        = 'Allow'
+                        DELETE        = 'Allow'
+                    }
                 }
             )
             Ensure = 'Present'
@@ -168,38 +157,31 @@ Configuration ConfigureRoleBasedProjectPermissions {
         # Readers group - View-only access
         AzDoProjectPermission 'ReadersAccess' {
             ProjectName = 'MyProject'
-            GroupName = 'Readers'
+            GroupName   = '[MyProject]\Readers'
             isInherited = $false
             Permissions = @(
-                @{ Permission = 'Read'; Allow = $true }
+                @{
+                    Identity   = '[MyProject]\Readers'
+                    Permission = @{ GENERIC_READ = 'Allow' }
+                }
             )
             Ensure = 'Present'
         }
         
-        # Developers group - Read and contribute
+        # Developers group - Read and write
         AzDoProjectPermission 'DevelopersAccess' {
             ProjectName = 'MyProject'
-            GroupName = 'Developers'
+            GroupName   = '[MyProject]\Developers'
             isInherited = $false
             Permissions = @(
-                @{ Permission = 'Read'; Allow = $true },
-                @{ Permission = 'Contribute'; Allow = $true },
-                @{ Permission = 'Edit'; Allow = $true }
-            )
-            Ensure = 'Present'
-        }
-        
-        # Leads group - Full project access except deletion
-        AzDoProjectPermission 'LeadsAccess' {
-            ProjectName = 'MyProject'
-            GroupName = 'Project Leads'
-            isInherited = $false
-            Permissions = @(
-                @{ Permission = 'Read'; Allow = $true },
-                @{ Permission = 'Edit'; Allow = $true },
-                @{ Permission = 'Contribute'; Allow = $true },
-                @{ Permission = 'Rename'; Allow = $true },
-                @{ Permission = 'Delete'; Allow = $false }
+                @{
+                    Identity   = '[MyProject]\Developers'
+                    Permission = @{
+                        GENERIC_READ      = 'Allow'
+                        GENERIC_WRITE     = 'Allow'
+                        WORK_ITEM_DELETE  = 'Allow'
+                    }
+                }
             )
             Ensure = 'Present'
         }
@@ -207,13 +189,20 @@ Configuration ConfigureRoleBasedProjectPermissions {
         # Administrators group - Full control
         AzDoProjectPermission 'AdminsAccess' {
             ProjectName = 'MyProject'
-            GroupName = 'Project Administrators'
+            GroupName   = '[MyProject]\Project Administrators'
             isInherited = $false
             Permissions = @(
-                @{ Permission = 'Read'; Allow = $true },
-                @{ Permission = 'Edit'; Allow = $true },
-                @{ Permission = 'Delete'; Allow = $true },
-                @{ Permission = 'Administer'; Allow = $true }
+                @{
+                    Identity   = '[MyProject]\Project Administrators'
+                    Permission = @{
+                        GENERIC_READ              = 'Allow'
+                        GENERIC_WRITE             = 'Allow'
+                        DELETE                    = 'Allow'
+                        RENAME                    = 'Allow'
+                        WORK_ITEM_DELETE          = 'Allow'
+                        WORK_ITEM_PERMANENTLY_DELETE = 'Allow'
+                    }
+                }
             )
             Ensure = 'Present'
         }
@@ -230,7 +219,7 @@ Start-DscConfiguration -Path ./ConfigureRoleBasedProjectPermissions -Wait -Verbo
 # Get current project permissions
 $properties = @{
     ProjectName = 'MyProject'
-    GroupName = 'Developers'
+    GroupName   = '[MyProject]\Developers'
 }
 
 $result = Invoke-DscResource -Name 'AzDoProjectPermission' `
@@ -243,12 +232,16 @@ $result | Select-Object ProjectName, GroupName, isInherited, Permissions
 # Set new project permissions
 $setProperties = @{
     ProjectName = 'MyProject'
-    GroupName = 'Developers'
+    GroupName   = '[MyProject]\Developers'
     isInherited = $false
     Permissions = @(
-        @{ Permission = 'Read'; Allow = $true },
-        @{ Permission = 'Edit'; Allow = $true },
-        @{ Permission = 'Contribute'; Allow = $true }
+        @{
+            Identity   = '[MyProject]\Developers'
+            Permission = @{
+                GENERIC_READ  = 'Allow'
+                GENERIC_WRITE = 'Allow'
+            }
+        }
     )
     Ensure = 'Present'
 }
@@ -261,16 +254,19 @@ Invoke-DscResource -Name 'AzDoProjectPermission' `
 
 ## Important Notes
 
-### Project-Level Permissions
+### Permission Bit Names
 
-Project-level permissions control access to core project features:
+Project-level permissions use the `$PROJECT` security namespace. Key bit names (see [Permissions & ACLs](../Permissions.md#azdoprojectpermission) for the full table):
 
-- **Read** - Allows users to view project contents, work items, and repositories
-- **Contribute** - Allows users to contribute to the project (work items, code)
-- **Edit** - Allows users to edit project settings and configurations
-- **Delete** - Allows users to delete the project
-- **Rename** - Allows users to rename the project
-- **Administer** - Provides full administrative control over the project
+- **GENERIC_READ** — View project-level information
+- **GENERIC_WRITE** — Edit project-level information
+- **RENAME** — Rename the team project
+- **DELETE** — Delete the team project (grant sparingly)
+- **WORK_ITEM_DELETE** — Delete and restore work items
+- **WORK_ITEM_MOVE** — Move work items out of this project
+- **WORK_ITEM_PERMANENTLY_DELETE** — Permanently delete work items
+- **BYPASS_RULES** — Bypass rules on work item updates
+- **SUPPRESS_NOTIFICATIONS** — Suppress notifications for work item updates
 
 ### Permission Hierarchy
 
@@ -288,10 +284,10 @@ Project-level permissions control access to core project features:
 
 ### Common Permission Patterns
 
-- **Read-Only Teams**: Grant only `Read` permission
-- **Development Teams**: Grant `Read`, `Contribute`, `Edit` permissions
-- **Team Leads**: Grant `Read`, `Edit`, `Contribute` permissions
-- **Administrators**: Grant all permissions including `Administer`
+- **Read-Only Teams**: Grant only `GENERIC_READ`
+- **Development Teams**: Grant `GENERIC_READ`, `GENERIC_WRITE`, `WORK_ITEM_DELETE`
+- **Team Leads**: Grant `GENERIC_READ`, `GENERIC_WRITE`, `RENAME`, `WORK_ITEM_DELETE`
+- **Administrators**: Grant all bits above plus `DELETE`, `WORK_ITEM_PERMANENTLY_DELETE`
 
 ## Troubleshooting
 
