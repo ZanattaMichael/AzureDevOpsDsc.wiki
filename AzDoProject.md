@@ -1,94 +1,120 @@
-## Parameters
+# DSC AzDoProject Resource
 
-| Parameter | Attribute | DataType | Description | Allowed Values |
-| --- | --- | --- | --- | --- |
-| **ProjectName** | Key | System.String | The name of the Azure DevOps project. | |
-| **Ensure** | Write | Ensure | | `Present`, `Absent` |
-| **ProcessTemplate** | Write | System.String | The process template for the project. Valid values are 'Agile', 'Scrum', 'CMMI', and 'Basic'. | `Agile`, `Scrum`, `CMMI`, `Basic` |
-| **ProjectDescription** | Write | System.String | The description of the Azure DevOps project. | |
-| **SourceControlType** | Write | System.String | The type of source control for the project. Valid values are 'Git' and 'Tfvc'. | `Git`, `Tfvc` |
-| **Visibility** | Write | System.String | The visibility of the project. Valid values are 'Public' and 'Private'. | `Public`, `Private` |
-| **LookupResult** | Read | System.Collections.Hashtable | | |
+## Syntax
 
-## Description
+``` PowerShell
+AzDoProject [string] #ResourceName
+{
+    ProjectName              = [String]$ProjectName
+    [ Ensure                 = [String] {'Present', 'Absent'} ]
+    [ ProjectDescription     = [String]$ProjectDescription ]
+    [ SourceControlType      = [String] {'Git', 'Tfvc'} ]
+    [ ProcessTemplate        = [String] {'Agile', 'Scrum', 'CMMI', 'Basic'} ]
+    [ Visibility             = [String] {'Public', 'Private'} ]
+}
+```
 
-The AzDoProject class is used to define and manage Azure DevOps projects. It inherits from the AzDevOpsDscResourceBase class.
+## Properties
+
+### Common Properties
+
+- **ProjectName**: The name of the Azure DevOps project. This property is mandatory and serves as a key property for the resource.
+- **ProjectDescription**: A description for the Azure DevOps project.
+- **SourceControlType**: The type of source control (`Git` or `Tfvc`). Defaults to `Git`.
+- **ProcessTemplate**: The process template to use (`Agile`, `Scrum`, `CMMI`, `Basic`). Defaults to `Agile`.
+- **Visibility**: The visibility of the project (`Public` or `Private`). Defaults to `Private`.
+- **Ensure**: Specifies whether the project should exist. Valid values are `Present` and `Absent`.
+
+## Additional Information
+
+This resource manages Azure DevOps projects using Desired State Configuration (DSC). It allows you to define project properties such as source control type, process template, and visibility, ensuring the project is configured to the desired state.
 
 ## Examples
 
-### Example 1
+## Example 1: Sample Configuration using AzDoProject Resource
 
-This example shows how to ensure that the Azure DevOps project
-called 'Test Project' exists (or is added if it does not exist).
-
-```powershell
-Configuration Example
-{
-
+``` PowerShell
+Configuration ExampleConfig {
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
 
-    node localhost
-    {
-        AzDoProject 'AddProject'
-        {
-            Ensure               = 'Present'
-            ProjectName          = 'Test Project'
-            ProjectDescription   = 'A Test Project'
-            SourceControlType    = 'Git'
+    Node localhost {
+        AzDoProject AddProject {
+            Ensure             = 'Present'
+            ProjectName        = 'MySampleProject'
+            ProjectDescription = 'This is a sample Azure DevOps project.'
+            SourceControlType  = 'Git'
+            ProcessTemplate    = 'Agile'
+            Visibility         = 'Private'
         }
-
     }
 }
+
+Start-DscConfiguration -Path ./ExampleConfig -Wait -Verbose
 ```
 
-### Example 2
+## Example 2: Sample Configuration using Invoke-DSCResource
 
-This example shows how to ensure that an Azure DevOps project
-with a ProjectName of 'Test Project' can have it's description
-updated to 'A Test Project with a new description'.
-
-```powershell
-Configuration Example
-{
-
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-
-    node localhost
-    {
-        AzDoProject 'UpdateProject'
-        {
-            Ensure               = 'Present'
-            ProjectName          = 'Test Project'
-            ProjectDescription   = 'A Test Project with a new description'  # Updated property
-            #SourceControlType    = 'Git'  # Note: Update of this property is not supported
-
-        }
-
-    }
+``` PowerShell
+# Return the current configuration for AzDoProject
+# Ensure is not required
+$properties = @{
+    ProjectName             = 'MySampleProject'
+    ProjectDescription      = 'This is a sample Azure DevOps project'
+    SourceControlType       = 'Git'
+    ProcessTemplate         = 'Agile'
+    Visibility              = 'Private'
 }
+
+Invoke-DSCResource -Name 'AzDoProject' -Method Get -Property $properties -ModuleName 'AzureDevOpsDscNative'
 ```
 
-### Example 3
+## Example 3: Sample Configuration to remove/exclude an Azure DevOps Project using Invoke-DSCResource
 
-This example shows how to delete a project called 'Test Project'.
-
-```powershell
-Configuration Example
-{
-
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-
-    node localhost
-    {
-
-        AzDoProject 'DeleteProject'
-        {
-            Ensure               = 'Absent'  # 'Absent' ensures this will be removed/deleted
-            ProjectName          = 'Test Project'  # Identifies the name of the project to be deleted
-        }
-
-    }
+``` PowerShell
+# Remove the Azure Devops Project and ensure that it is not recreated.
+$properties = @{
+    ProjectName             = 'MySampleProject'
+    Ensure                  = 'Absent'
 }
+
+Invoke-DscResource -Name 'AzDoProject' -Method Get -Property $properties -ModuleName 'AzureDevOpsDscNative'
 ```
 
+## Example 3: Sample Configuration using AzDO-DSC-LCM
 
+``` YAML
+parameters: {}
+
+variables: {
+  ProjectName: MySampleProject,
+  ProjectDescription: This is a sample Azure DevOps project
+}
+
+resources:
+- name: My Sample Project
+  type: AzureDevOpsDscNative/AzDoProject
+  properties:
+    ProjectName: $ProjectName
+    ProjectDescription: $ProjectDescription
+    SourceControlType: Git
+    ProcessTemplate: Agile
+    Visibility: Private
+    Ensure: Present
+```
+
+LCM Initialization:
+
+``` PowerShell
+
+$params = @{
+    AzureDevopsOrganizationName = "SampleAzDoOrgName"
+    ConfigurationDirectory      = "C:\Datum\DSCOutput\"
+    ConfigurationUrl            = 'https://configuration-path'
+    JITToken                    = 'SampleJITToken'
+    Mode                        = 'Set'
+    AuthenticationType          = 'ManagedIdentity'
+    ReportPath                  = 'C:\Datum\DSCOutput\Reports'
+}
+
+Invoke-AzDoLCM @params
+```

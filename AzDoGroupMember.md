@@ -1,90 +1,129 @@
-## Parameters
+# DSC AzDoGroupMember Resource
 
-| Parameter | Attribute | DataType | Description | Allowed Values |
-| --- | --- | --- | --- | --- |
-| **GroupName** | Key | System.String | The name of the Azure DevOps group. | |
-| **GroupMembers** | Required | System.String[] | An array of strings representing the members of the Azure DevOps group. | |
-| **Ensure** | Write | Ensure | | `Present`, `Absent` |
-| **LookupResult** | Read | System.Collections.Hashtable | | |
+## Syntax
 
-## Description
+```PowerShell
+AzDoGroupMember [string] #ResourceName
+{
+    GroupName = [String]$GroupName # [ProjectName|OrganizationName]\GroupName
+    # For GroupMember Syntax, refer to # GroupMembers Syntax
+    [ GroupMembers = [String[]]$GroupMembers ]
+    [ Ensure = [String] {'Present', 'Absent'} ]
+}
+```
 
-The AzDoGroupMember class is a DSC resource that allows you to manage the members of an Azure DevOps group.
-It inherits from the AzDevOpsDscResourceBase class.
+### GroupMembers Syntax
+
+``` PowerShell
+{
+    GroupMember = [String]$GroupMemberName # [ProjectName|OrganizationName]\GroupName
+}
+```
+
+The following string represents the service accounts for the project collection in Azure DevOps Organization:
+
+```text
+[ProjectName|AZDOOrganizationName]\Project Collection Service Accounts
+```
+
+- __[ProjectName|AZDOOrganizationName]__: The AzDO Project or Organizational Name.
+- __Project Collection Service Accounts__: The Group Member Name. This can be a Group Name, Service Principal Name or Service Principle.
+
+#### Example
+
+If your Azure DevOps Organization name is `MyOrg`, the string would look like:
+
+```text
+[MyOrg]\Project Collection Service Accounts
+```
+
+## Properties
+
+Common Properties:
+
+- __GroupName__: The name of the Azure DevOps group.
+- __GroupMembers__: An array of members to be included in the Azure DevOps group.
+- __Ensure__: Specifies whether the group membership should be applied. Defaults to 'Present'.
+
+## Additional Information
+
+This resource is used to manage Azure DevOps group memberships using Desired State Configuration (DSC). It allows you to define the properties of an Azure DevOps group and ensures that the group is configured according to those properties.
 
 ## Examples
 
-### Example 1
+### Example 1: Sample Configuration for Azure DevOps Group using AzDoGroupMember Resource
 
-This example shows how to add groups to a membership.
+```PowerShell
+Configuration ExampleConfig {
+    Import-DscResource -ModuleName 'AzDevOpsDsc'
 
-```powershell
-Configuration Example
-{
-
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-
-    node localhost
-    {
-        AzDoGroupMember 'AddAzDoGroupMember'
-        {
-            Ensure               = 'Present'
-            GroupName            = '[ProjectName|OrganizationName]\GroupName'
-            GroupMembers         = @(
-                '[Project]\Readers'
-                '[OrganizationName]\Project Collection Administrators'
-            )
+    Node localhost {
+        AzDoGroupMember GroupExample {
+            GroupName    = 'MySampleGroup'
+            GroupMembers = @('user1@example.com', 'user2@example.com')
         }
     }
 }
+
+ExampleConfig
+Start-DscConfiguration -Path ./ExampleConfig -Wait -Verbose
 ```
 
-### Example 2
+### Example 2: Sample Configuration for Azure DevOps Group using Invoke-DSCResource
 
-TThis example shows how to update the group membership.
-
-```powershell
-Configuration Example
-{
-
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-
-    node localhost
-    {
-        AzDoGroupMember 'UpdateAzDoGroupMember'
-        {
-            Ensure               = 'Present'
-            GroupName            = '[ProjectName|OrganizationName]\GroupName'
-            GroupMembers         = @(
-                '[Project]\New Group Name'
-                '[OrganizationName]\Project Collection Administrators'
-            )
-        }
-    }
+```PowerShell
+# Return the current configuration for AzDoGroupMember
+$properties = @{
+    GroupName    = 'MySampleGroup'
+    GroupMembers = @('user1@example.com', 'user2@example.com')
 }
+
+Invoke-DSCResource -Name 'AzDoGroupMember' -Method Get -Property $properties -ModuleName 'AzureDevOpsDscNative'
 ```
 
-### Example 3
+### Example 3: Sample Configuration to remove/exclude an Azure DevOps Group using Invoke-DSCResource
 
-This example shows how to remove a group membership.
-
-```powershell
-Configuration Example
-{
-
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-
-    node localhost
-    {
-        AzDoGroupMember 'RemoveAzDoGroupMember'
-        {
-            Ensure               = 'Present'
-            GroupName            = '[ProjectName|OrganizationName]\GroupName'
-            # Ensure: Absent is not required. Zeroing out the membership is sufficent.
-            GroupMembers         = @()
-        }
-    }
+```PowerShell
+# Remove the Azure DevOps Group and ensure that it is not recreated.
+$properties = @{
+    GroupName    = 'MySampleGroup'
+    Ensure       = 'Absent'
 }
+
+Invoke-DSCResource -Name 'AzDoGroupMember' -Method Set -Property $properties -ModuleName 'AzureDevOpsDscNative'
 ```
 
+### Example 4: Sample Configuration using AzDO-DSC-LCM
 
+```YAML
+parameters: {}
+
+variables: {
+  GroupName: SampleGroup,
+  GroupMembers: ['user1@example.com', 'user2@example.com']   
+}
+
+resources:
+
+  - name: Group
+    type: AzureDevOpsDscNative/AzDoGroupMember
+    properties:
+      groupName: $GroupName
+      groupMembers: $GroupMembers
+```
+
+## LCM Initialization
+
+```PowerShell
+$params = @{
+    AzureDevopsOrganizationName = "SampleAzDoOrgName"
+    ConfigurationDirectory      = "C:\Datum\DSCOutput\"
+    ConfigurationUrl            = 'https://configuration-path'
+    JITToken                    = 'SampleJITToken'
+    Mode                        = 'Set'
+    AuthenticationType          = 'ManagedIdentity'
+    ReportPath                  = 'C:\Datum\DSCOutput\Reports'
+}
+
+Invoke-AzDoLCM @params
+```

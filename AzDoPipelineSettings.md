@@ -1,25 +1,113 @@
-## Parameters
+# DSC AzDoPipelineSettings Resource
 
-| Parameter | Attribute | DataType | Description | Allowed Values |
-| --- | --- | --- | --- | --- |
-| **ProjectName** | Key | System.String | The name of the Azure DevOps project. | |
-| **DisableClassicPipelineCreation** | Write | System.String | Disable creation of classic build and release pipelines. | ``, `true`, `false` |
-| **DisableImpliedYAMLCiTrigger** | Write | System.String | Disable implied YAML CI triggers. | ``, `true`, `false` |
-| **EnforceJobAuthScope** | Write | System.String | Limit job authorization scope to the current project for non-release pipelines. | ``, `true`, `false` |
-| **EnforceJobAuthScopeForReleases** | Write | System.String | Limit job authorization scope to the current project for release pipelines. | ``, `true`, `false` |
-| **EnforceReferencedRepoScopedToken** | Write | System.String | Protect access to repositories in YAML pipelines. | ``, `true`, `false` |
-| **EnforceSettableVar** | Write | System.String | Limit variables that can be set at queue time. | ``, `true`, `false` |
-| **Ensure** | Write | Ensure | | `Present`, `Absent` |
-| **PublishPipelineMetadata** | Write | System.String | Publish metadata from pipelines. | ``, `true`, `false` |
-| **StatusBadgesArePrivate** | Write | System.String | Disable anonymous access to status badges. | ``, `true`, `false` |
-| **LookupResult** | Read | System.Collections.Hashtable | | |
+## Syntax
 
-## Description
+```PowerShell
+AzDoPipelineSettings [string] #ResourceName
+{
+    ProjectName                          = [String]$ProjectName
+    [ EnforceJobAuthScope               = [String] {'', 'true', 'false'} ]
+    [ EnforceJobAuthScopeForReleases    = [String] {'', 'true', 'false'} ]
+    [ EnforceReferencedRepoScopedToken  = [String] {'', 'true', 'false'} ]
+    [ EnforceSettableVar                = [String] {'', 'true', 'false'} ]
+    [ PublishPipelineMetadata           = [String] {'', 'true', 'false'} ]
+    [ StatusBadgesArePrivate            = [String] {'', 'true', 'false'} ]
+    [ DisableClassicPipelineCreation    = [String] {'', 'true', 'false'} ]
+    [ DisableImpliedYAMLCiTrigger       = [String] {'', 'true', 'false'} ]
+    [ Ensure                           = [String] {'Present', 'Absent'} ]
+}
+```
 
-The AzDoPipelineSettings resource manages a project's pipeline general settings (the
-Project Settings -> Pipelines -> Settings page) via the Build REST API. Only the settings explicitly
-specified in the configuration are reconciled; unspecified settings are left untouched. The settings
-are intrinsic to a project and cannot be removed, so Ensure = 'Absent' is a no-op. Test()/Set() are
-inherited from the AzDevOpsDscResourceBase class.
+## Properties
 
+### Common Properties
 
+- **ProjectName**: The name of the Azure DevOps project. This property is mandatory and serves as the key property for the resource.
+- **EnforceJobAuthScope**: Limit job authorization scope to the current project for non-release pipelines.
+- **EnforceJobAuthScopeForReleases**: Limit job authorization scope to the current project for release pipelines.
+- **EnforceReferencedRepoScopedToken**: Protect access to repositories in YAML pipelines.
+- **EnforceSettableVar**: Limit variables that can be set at queue time.
+- **PublishPipelineMetadata**: Publish metadata from pipelines.
+- **StatusBadgesArePrivate**: Disable anonymous access to status badges.
+- **DisableClassicPipelineCreation**: Disable creation of classic build and release pipelines.
+- **DisableImpliedYAMLCiTrigger**: Disable implied YAML CI triggers.
+- **Ensure**: Specifies the desired state. These settings are intrinsic to a project and cannot be removed, so `Absent` is a no-op.
+
+Each setting is a tri-state string: `'true'`, `'false'`, or `''` (the default). Only settings set to `'true'` or `'false'` are reconciled; a setting left as `''` is **not managed** by this resource and is left untouched.
+
+## Additional Information
+
+This resource manages a project's pipeline general settings (Project Settings → Pipelines → Settings). Only the settings you set to `'true'`/`'false'` are compared and applied; omitted settings (`''`) are left untouched.
+
+## Examples
+
+## Example 1: Sample Configuration using AzDoPipelineSettings Resource
+
+``` PowerShell
+Configuration ExampleConfig {
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    Node localhost {
+        AzDoPipelineSettings HardenPipelines {
+            Ensure                           = 'Present'
+            ProjectName                      = 'MyProject'
+            EnforceJobAuthScope              = 'true'
+            EnforceReferencedRepoScopedToken = 'true'
+            StatusBadgesArePrivate           = 'true'
+        }
+    }
+}
+
+Start-DscConfiguration -Path ./ExampleConfig -Wait -Verbose
+```
+
+## Example 2: Sample Configuration using Invoke-DSCResource
+
+``` PowerShell
+# Return the current configuration for AzDoPipelineSettings
+$properties = @{
+    ProjectName         = 'MyProject'
+    EnforceJobAuthScope = 'true'
+}
+
+Invoke-DscResource -Name 'AzDoPipelineSettings' -Method Get -Property $properties -ModuleName 'AzureDevOpsDscNative'
+```
+
+## Example 3: Sample Configuration using AzDO-DSC-LCM
+
+``` YAML
+parameters: {}
+
+variables: {
+  ProjectName: MyProject
+}
+
+resources:
+- name: Harden pipeline settings
+  type: AzureDevOpsDscNative/AzDoPipelineSettings
+  dependsOn:
+    - AzureDevOpsDscNative/AzDoProject/MyProject
+  properties:
+    ProjectName: $ProjectName
+    EnforceJobAuthScope: 'true'
+    EnforceReferencedRepoScopedToken: 'true'
+    StatusBadgesArePrivate: 'true'
+    Ensure: Present
+```
+
+LCM Initialization:
+
+``` PowerShell
+
+$params = @{
+    AzureDevopsOrganizationName = "SampleAzDoOrgName"
+    ConfigurationDirectory      = "C:\Datum\DSCOutput\"
+    ConfigurationUrl            = 'https://configuration-path'
+    JITToken                    = 'SampleJITToken'
+    Mode                        = 'Set'
+    AuthenticationType          = 'ManagedIdentity'
+    ReportPath                  = 'C:\Datum\DSCOutput\Reports'
+}
+
+Invoke-AzDoLCM @params
+```

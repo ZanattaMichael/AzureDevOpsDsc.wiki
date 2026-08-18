@@ -1,32 +1,40 @@
-## Parameters
+# DSC AzDoTeam Resource
 
-| Parameter | Attribute | DataType | Description | Allowed Values |
-| --- | --- | --- | --- | --- |
-| **ProjectName** | Key | System.String | | |
-| **TeamName** | Required | System.String | | |
-| **Description** | Write | System.String | | |
-| **Ensure** | Write | Ensure | | `Present`, `Absent` |
-| **LookupResult** | Read | System.Collections.Hashtable | | |
+## Syntax
 
-## Description
+```PowerShell
+AzDoTeam [string] #ResourceName
+{
+    ProjectName   = [String]$ProjectName
+    TeamName      = [String]$TeamName
+    [ Description = [String]$Description ]
+    [ Ensure      = [String] {'Present', 'Absent'} ]
+}
+```
 
+## Properties
 
+### Common Properties
+
+- **ProjectName**: The name of the Azure DevOps project. This property is mandatory and serves as a key property for the resource.
+- **TeamName**: The name of the team. This is a key property.
+- **Description**: An optional description for the team.
+- **Ensure**: Specifies whether the team should exist. Valid values are `Present` and `Absent`.
+
+## Additional Information
+
+This resource manages teams within Azure DevOps projects. Teams group users together and can be assigned area paths and iterations for work item organization. Team members can be managed separately using the `AzDoTeamMember` resource.
 
 ## Examples
 
-### Example 1
+## Example 1: Sample Configuration using AzDoTeam Resource
 
-This example shows how to create a team in an Azure DevOps project.
-
-```powershell
-Configuration Example
-{
+``` PowerShell
+Configuration ExampleConfig {
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
 
-    node localhost
-    {
-        AzDoTeam 'AddAzDoTeam'
-        {
+    Node localhost {
+        AzDoTeam AddTeam {
             Ensure      = 'Present'
             ProjectName = 'MyProject'
             TeamName    = 'Frontend Team'
@@ -34,49 +42,56 @@ Configuration Example
         }
     }
 }
+
+Start-DscConfiguration -Path ./ExampleConfig -Wait -Verbose
 ```
 
-### Example 2
+## Example 2: Sample Configuration using Invoke-DSCResource
 
-This example shows how to update a team in an Azure DevOps project.
-
-```powershell
-Configuration Example
-{
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-
-    node localhost
-    {
-        AzDoTeam 'UpdateAzDoTeam'
-        {
-            Ensure      = 'Present'
-            ProjectName = 'MyProject'
-            TeamName    = 'Frontend Team'
-            Description = 'Team responsible for frontend and UX development'
-        }
-    }
+``` PowerShell
+# Return the current configuration for AzDoTeam
+$properties = @{
+    ProjectName = 'MyProject'
+    TeamName    = 'Frontend Team'
 }
+
+Invoke-DscResource -Name 'AzDoTeam' -Method Get -Property $properties -ModuleName 'AzureDevOpsDscNative'
 ```
 
-### Example 3
+## Example 3: Sample Configuration using AzDO-DSC-LCM
 
-This example shows how to remove a team from an Azure DevOps project.
+``` YAML
+parameters: {}
 
-```powershell
-Configuration Example
-{
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-
-    node localhost
-    {
-        AzDoTeam 'RemoveAzDoTeam'
-        {
-            Ensure      = 'Absent'
-            ProjectName = 'MyProject'
-            TeamName    = 'Frontend Team'
-        }
-    }
+variables: {
+  ProjectName: MyProject
 }
+
+resources:
+- name: Frontend Team
+  type: AzureDevOpsDscNative/AzDoTeam
+  dependsOn:
+    - AzureDevOpsDscNative/AzDoProject/MyProject
+  properties:
+    ProjectName: $ProjectName
+    TeamName: Frontend Team
+    Description: Team responsible for frontend development
+    Ensure: Present
 ```
 
+LCM Initialization:
 
+``` PowerShell
+
+$params = @{
+    AzureDevopsOrganizationName = "SampleAzDoOrgName"
+    ConfigurationDirectory      = "C:\Datum\DSCOutput\"
+    ConfigurationUrl            = 'https://configuration-path'
+    JITToken                    = 'SampleJITToken'
+    Mode                        = 'Set'
+    AuthenticationType          = 'ManagedIdentity'
+    ReportPath                  = 'C:\Datum\DSCOutput\Reports'
+}
+
+Invoke-AzDoLCM @params
+```

@@ -1,38 +1,48 @@
-## Parameters
+# DSC AzDoBranchPolicy Resource
 
-| Parameter | Attribute | DataType | Description | Allowed Values |
-| --- | --- | --- | --- | --- |
-| **ProjectName** | Key | System.String | The Azure DevOps project name. | |
-| **BranchName** | Required | System.String | The branch ref name (e.g. 'refs/heads/main'). | |
-| **PolicyType** | Required | System.String | The policy type display name (e.g. 'MinimumReviewerCount'). | |
-| **RepositoryName** | Required | System.String | The Git repository name. | |
-| **Ensure** | Write | Ensure | | `Present`, `Absent` |
-| **isBlocking** | Write | System.Boolean | Whether the policy is blocking. Default is $true. | |
-| **isEnabled** | Write | System.Boolean | Whether the policy is enabled. Default is $true. | |
-| **PolicySettings** | Write | System.Collections.Hashtable | Policy-type-specific settings hashtable. | |
-| **LookupResult** | Read | System.Collections.Hashtable | | |
+## Syntax
 
-## Description
+```PowerShell
+AzDoBranchPolicy [string] #ResourceName
+{
+    ProjectName      = [String]$ProjectName
+    RepositoryName   = [String]$RepositoryName
+    BranchName       = [String]$BranchName
+    PolicyType       = [String]$PolicyType
+    [ isEnabled      = [Boolean]$isEnabled ]
+    [ isBlocking     = [Boolean]$isBlocking ]
+    [ PolicySettings = [HashTable]$PolicySettings ]
+    [ Ensure         = [String] {'Present', 'Absent'} ]
+}
+```
 
-The AzDoBranchPolicy class manages branch policy configurations on a Git
-repository branch within an Azure DevOps project.
+## Properties
+
+### Common Properties
+
+- **ProjectName**: The name of the Azure DevOps project. This property is mandatory and serves as a key property for the resource.
+- **RepositoryName**: The name of the Git repository. This is a key property.
+- **BranchName**: The branch to apply the policy to, in `refs/heads/` format (e.g., `refs/heads/main`). This is a key property.
+- **PolicyType**: The type of branch policy to apply (e.g., `MinimumReviewerCount`, `CommentRequirements`, `MergeStrategy`). This is a key property.
+- **isEnabled**: Whether the policy is enabled. Defaults to `$true`.
+- **isBlocking**: Whether the policy blocks pull request completion. Defaults to `$true`.
+- **PolicySettings**: A hashtable of policy-specific settings.
+- **Ensure**: Specifies whether the policy should exist. Valid values are `Present` and `Absent`.
+
+## Additional Information
+
+This resource manages branch policies in Azure DevOps Git repositories, enforcing code quality standards such as requiring minimum reviewers, resolving comments, or restricting merge strategies.
 
 ## Examples
 
-### Example 1
+## Example 1: Sample Configuration using AzDoBranchPolicy Resource
 
-This example shows how to ensure that a minimum reviewer count branch policy
-exists on the 'main' branch of the 'MyRepository' repository.
-
-```powershell
-Configuration Example
-{
+``` PowerShell
+Configuration ExampleConfig {
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
 
-    node localhost
-    {
-        AzDoBranchPolicy 'AddBranchPolicy'
-        {
+    Node localhost {
+        AzDoBranchPolicy AddBranchPolicy {
             Ensure         = 'Present'
             ProjectName    = 'MyProject'
             RepositoryName = 'MyRepository'
@@ -47,36 +57,65 @@ Configuration Example
         }
     }
 }
+
+Start-DscConfiguration -Path ./ExampleConfig -Wait -Verbose
 ```
 
-### Example 2
+## Example 2: Sample Configuration using Invoke-DSCResource
 
-This example shows how to update an existing branch policy, changing the
-minimum reviewer count and making it non-blocking.
-
-```powershell
-Configuration Example
-{
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-
-    node localhost
-    {
-        AzDoBranchPolicy 'UpdateBranchPolicy'
-        {
-            Ensure         = 'Present'
-            ProjectName    = 'MyProject'
-            RepositoryName = 'MyRepository'
-            BranchName     = 'refs/heads/main'
-            PolicyType     = 'MinimumReviewerCount'
-            isEnabled      = $true
-            isBlocking     = $false
-            PolicySettings = @{
-                minimumApproverCount = 1
-                creatorVoteCounts    = $true
-            }
-        }
-    }
+``` PowerShell
+# Return the current configuration for AzDoBranchPolicy
+$properties = @{
+    ProjectName    = 'MyProject'
+    RepositoryName = 'MyRepository'
+    BranchName     = 'refs/heads/main'
+    PolicyType     = 'MinimumReviewerCount'
 }
+
+Invoke-DscResource -Name 'AzDoBranchPolicy' -Method Get -Property $properties -ModuleName 'AzureDevOpsDscNative'
 ```
 
+## Example 3: Sample Configuration using AzDO-DSC-LCM
 
+``` YAML
+parameters: {}
+
+variables: {
+  ProjectName: MyProject,
+  RepositoryName: MyRepository
+}
+
+resources:
+- name: Main Branch Minimum Reviewer Policy
+  type: AzureDevOpsDscNative/AzDoBranchPolicy
+  dependsOn:
+    - AzureDevOpsDscNative/AzDoGitRepository/MyRepository
+  properties:
+    ProjectName: $ProjectName
+    RepositoryName: $RepositoryName
+    BranchName: refs/heads/main
+    PolicyType: MinimumReviewerCount
+    isEnabled: true
+    isBlocking: true
+    PolicySettings:
+      minimumApproverCount: 2
+      creatorVoteCounts: false
+    Ensure: Present
+```
+
+LCM Initialization:
+
+``` PowerShell
+
+$params = @{
+    AzureDevopsOrganizationName = "SampleAzDoOrgName"
+    ConfigurationDirectory      = "C:\Datum\DSCOutput\"
+    ConfigurationUrl            = 'https://configuration-path'
+    JITToken                    = 'SampleJITToken'
+    Mode                        = 'Set'
+    AuthenticationType          = 'ManagedIdentity'
+    ReportPath                  = 'C:\Datum\DSCOutput\Reports'
+}
+
+Invoke-AzDoLCM @params
+```

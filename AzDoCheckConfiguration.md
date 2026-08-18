@@ -1,116 +1,114 @@
-## Parameters
+# DSC AzDoCheckConfiguration Resource
 
-| Parameter | Attribute | DataType | Description | Allowed Values |
-| --- | --- | --- | --- | --- |
-| **ProjectName** | Key | System.String | | |
-| **CheckType** | Required | System.String | | |
-| **ResourceType** | Required | System.String | | `environment`, `repository`, `endpoint` |
-| **TargetResourceName** | Required | System.String | | |
-| **Enabled** | Write | System.Boolean | | |
-| **Ensure** | Write | Ensure | | `Present`, `Absent` |
-| **Settings** | Write | System.Collections.Hashtable | | |
-| **TimeoutInMinutes** | Write | System.UInt32 | | |
-| **LookupResult** | Read | System.Collections.Hashtable | | |
+## Syntax
 
-## Description
-
-
-
-## Examples
-
-### Example 1
-
-This example shows how to add an approval check configuration on a pipeline environment in Azure DevOps.
-
-```powershell
-Configuration Example
+```PowerShell
+AzDoCheckConfiguration [string] #ResourceName
 {
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-
-    node localhost
-    {
-        AzDoCheckConfiguration 'AddAzDoCheckConfiguration'
-        {
-            Ensure            = 'Present'
-            ProjectName       = 'MyProject'
-            ResourceName      = 'Production'
-            ResourceType      = 'environment'
-            CheckType         = 'Task Check'
-            TimeoutInMinutes  = 1440
-            Enabled           = $true
-            Settings          = @{
-                displayName  = 'Validate deployment'
-                definitionRef = @{
-                    id      = '9a2b4d5e-1234-5678-abcd-9876543210ef'
-                    name    = 'PowerShell'
-                    version = '2.*'
-                }
-                inputs        = @{
-                    script = 'Write-Host "Validation passed"'
-                }
-            }
-        }
-    }
+    ProjectName          = [String]$ProjectName
+    ResourceName         = [String]$ResourceName
+    ResourceType         = [String] {'environment', 'repository', 'endpoint'}
+    CheckType            = [String]$CheckType
+    [ Settings           = [HashTable]$Settings ]
+    [ TimeoutInMinutes   = [UInt32]$TimeoutInMinutes ]
+    [ Enabled            = [Boolean]$Enabled ]
+    [ Ensure             = [String] {'Present', 'Absent'} ]
 }
 ```
 
-### Example 2
+## Properties
 
-This example shows how to update a check configuration on a pipeline resource in Azure DevOps.
+### Common Properties
 
-```powershell
-Configuration Example
-{
+- **ProjectName**: The name of the Azure DevOps project. This property is mandatory and serves as a key property for the resource.
+- **ResourceName**: The name of the resource to attach the check to (environment name, repository name, or service connection name). This is a key property.
+- **ResourceType**: The type of resource. Valid values are `environment`, `repository`, and `endpoint`. This is a key property.
+- **CheckType**: The type of check to configure (e.g., `Task Check`, `Approval`, `ExclusiveLock`). This is a key property.
+- **Settings**: A hashtable of check-specific configuration settings.
+- **TimeoutInMinutes**: How long the check can run before timing out. Defaults to `43200` (30 days).
+- **Enabled**: Whether the check is active. Defaults to `$true`.
+- **Ensure**: Specifies whether the check should exist. Valid values are `Present` and `Absent`.
+
+## Additional Information
+
+This resource manages pipeline check configurations on Azure DevOps resources such as environments, repositories, and service connections. Checks enforce gates that must pass before a pipeline can access the protected resource.
+
+## Examples
+
+## Example 1: Sample Configuration using AzDoCheckConfiguration Resource
+
+``` PowerShell
+Configuration ExampleConfig {
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
 
-    node localhost
-    {
-        AzDoCheckConfiguration 'UpdateAzDoCheckConfiguration'
-        {
+    Node localhost {
+        AzDoCheckConfiguration AddExclusiveLock {
             Ensure           = 'Present'
             ProjectName      = 'MyProject'
             ResourceName     = 'Production'
             ResourceType     = 'environment'
-            CheckType        = 'Task Check'
-            TimeoutInMinutes = 2880
+            CheckType        = 'ExclusiveLock'
+            TimeoutInMinutes = 43200
             Enabled          = $true
-            Settings         = @{
-                displayName  = 'Validate deployment - extended'
-                definitionRef = @{
-                    id      = '9a2b4d5e-1234-5678-abcd-9876543210ef'
-                    name    = 'PowerShell'
-                    version = '2.*'
-                }
-                inputs        = @{
-                    script = 'Write-Host "Extended validation passed"'
-                }
-            }
         }
     }
 }
+
+Start-DscConfiguration -Path ./ExampleConfig -Wait -Verbose
 ```
 
-### Example 3
+## Example 2: Sample Configuration using Invoke-DSCResource
 
-This example shows how to remove a check configuration from a pipeline resource in Azure DevOps.
-
-```powershell
-Configuration Example
-{
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-
-    node localhost
-    {
-        AzDoCheckConfiguration 'RemoveAzDoCheckConfiguration'
-        {
-            Ensure       = 'Absent'
-            ProjectName  = 'MyProject'
-            ResourceName = 'Production'
-            ResourceType = 'environment'
-            CheckType    = 'Task Check'
-        }
-    }
+``` PowerShell
+# Return the current configuration for AzDoCheckConfiguration
+$properties = @{
+    ProjectName  = 'MyProject'
+    ResourceName = 'Production'
+    ResourceType = 'environment'
+    CheckType    = 'ExclusiveLock'
 }
+
+Invoke-DscResource -Name 'AzDoCheckConfiguration' -Method Get -Property $properties -ModuleName 'AzureDevOpsDscNative'
 ```
 
+## Example 3: Sample Configuration using AzDO-DSC-LCM
 
+``` YAML
+parameters: {}
+
+variables: {
+  ProjectName: MyProject,
+  EnvironmentName: Production
+}
+
+resources:
+- name: Production Exclusive Lock
+  type: AzureDevOpsDscNative/AzDoCheckConfiguration
+  dependsOn:
+    - AzureDevOpsDscNative/AzDoPipelineEnvironment/Production
+  properties:
+    ProjectName: $ProjectName
+    ResourceName: $EnvironmentName
+    ResourceType: environment
+    CheckType: ExclusiveLock
+    TimeoutInMinutes: 43200
+    Enabled: true
+    Ensure: Present
+```
+
+LCM Initialization:
+
+``` PowerShell
+
+$params = @{
+    AzureDevopsOrganizationName = "SampleAzDoOrgName"
+    ConfigurationDirectory      = "C:\Datum\DSCOutput\"
+    ConfigurationUrl            = 'https://configuration-path'
+    JITToken                    = 'SampleJITToken'
+    Mode                        = 'Set'
+    AuthenticationType          = 'ManagedIdentity'
+    ReportPath                  = 'C:\Datum\DSCOutput\Reports'
+}
+
+Invoke-AzDoLCM @params
+```

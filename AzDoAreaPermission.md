@@ -1,34 +1,82 @@
-## Parameters
+# DSC AzDoAreaPermission Resource
 
-| Parameter | Attribute | DataType | Description | Allowed Values |
-| --- | --- | --- | --- | --- |
-| **ProjectName** | Key | System.String | Specifies the name of the Azure DevOps project. This is a mandatory key property. | |
-| **AreaPath** | Write | System.String | Specifies the path of the area within the Azure DevOps project. Defaults to `$null`. | |
-| **Ensure** | Write | Ensure | | `Present`, `Absent` |
-| **isInherited** | Write | System.Boolean | Indicates whether the permissions are inherited. Defaults to `$true`. | |
-| **Permissions** | Write | System.Collections.Hashtable[] | Specifies a hashtable array of permissions to be applied to the area. | |
-| **LookupResult** | Read | System.Collections.Hashtable | | |
+# Syntax
 
-## Description
+``` PowerShell
+AzDoAreaPermission [string] #ResourceName
+{
+    ProjectName = [String]$ProjectName
+    [ AreaPath  = [String]$AreaPath ]
+    [ isInherited = [Bool]$isInherited]
+    Permissions = [HashTable]$Permissions # See Permissions Syntax
+    [ Ensure = [String] {'Present', 'Absent'}]
+}
+```
 
-The `AzDoAreaPermission` class is a DSC resource that allows you to manage permissions for specific areas in an Azure DevOps project.
-It inherits from the `AzDevOpsDscResourceBase` class and provides methods for retrieving and setting the desired state of area permissions.
+## Permissions Syntax
 
-## Examples
+``` PowerShell
+AzDoAreaPermission/Permissions
+{
+    Identity = [String]$Identity # Syntax
+    #   SYNTAX:     '[ProjectName | OrganizationName]\ServicePrincipalName, UserPrincipalName, UserDisplayName, GroupDisplayName'
+    #   EXAMPLE:    '[TestProject]\UserName@email.com'
+    #   EXAMPLE:    '[SampleOrganizationName]\Project Collection Administrators'
+    Permission = [Hashtable[]]$Permissions # See 'Permission List"
+}
+```
 
-### Example 1
+## Permission Usage
 
-This example shows how to add the Area Path permissions.
+``` PowerShell
+AzDoAreaPermission/Permissions/Permission
+{
+    PermissionName|PermissionDisplayName = [String]$Name { 'Allow, Deny' }
+}
 
-```powershell
-Configuration Example
+```
+
+## Permission List
+
+> Either 'Name' or 'DisplayName' can be used, but we Strongly Recommend that you use 'Name' in your configuration.
+
+| Name      | DisplayName      | Values | Note |
+| ------------- | ------------- | - | - |
+| GENERIC_READ | View permissions for this node | [ allow, deny ] | |
+| GENERIC_WRITE | Edit this node | [ allow, deny ] | |
+| CREATE_CHILDREN | Create child nodes | [ allow, deny ] | |
+| DELETE | Delete this node | [ allow, deny ] | |
+| WORK_ITEM_READ | View work items in this node | [ allow, deny ] | |
+| WORK_ITEM_WRITE | Edit work items in this node | [ allow, deny ] | |
+| MANAGE_TEST_PLANS | Manage test plans | [ allow, deny ] | |
+| MANAGE_TEST_SUITES | Manage test suites | [ allow, deny ] | |
+| WORK_ITEM_SAVE_COMMENT | Edit work item comments in this node | [ allow, deny ] | |
+
+# Common Properties
+
+- __ProjectName__: The name of the Azure DevOps project.
+- __AreaPath__: The AreaPath.
+- __isInherited__: Enforce or Break Inheritance on the ACL.
+- __Permissions__: A HashTable that specifies the permissions to be set. Refer to: 'Permissions Syntax'.
+- __Ensure__: Specifies whether the repository should exist. Defaults to 'Absent'.
+
+# Additional Information
+
+None
+
+# Examples
+
+## Example 1: Sample Configuration using AzDoAreaPermission Resource
+
+``` PowerShell
+Configuration ExampleConfig
 {
 
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
 
     node localhost
     {
-        AzDoAreaPermission 'AddAzDoAreaPermission'
+        AzDoAreaPermission 'SetAzDoAreaPermission'
         {
             Ensure               = 'Present'
             ProjectName          = 'Test Project'
@@ -46,66 +94,75 @@ Configuration Example
         }
     }
 }
+
+ExampleConfig
+Start-DscConfiguration -Path ./ExampleConfig -Wait -Verbose
+
 ```
 
-### Example 2
+## Example 2: Sample Configuration using Invoke-DSCResource
 
-This example shows how to update Area Path permissions.
-
-```powershell
-Configuration Example
-{
-
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-
-    node localhost
-    {
-        AzDoAreaPermission 'UpdateAzDoAreaPermission'
-        {
-            Ensure               = 'Present'
-            ProjectName          = 'Test Project'
-            AreaPath             = '\Test Area\Sub Area'
-            isInherited          = $false
-            Permissions          = @(
-                @{
-                    Identity   = '[Test Project]\Test Team'
-                    Permission = @{
-                        'WORK_ITEM_READ'  = 'Allow'
-                        'GENERIC_WRITE'   = 'Allow'
-                    }
-                }
-            )
+``` PowerShell
+# Return the current configuration for AzDoAreaPermission
+# Ensure is not required
+$properties = @{
+    Ensure               = 'Present'
+    ProjectName          = 'Test Project'
+    AreaPath             = '\Test Area\Sub Area'
+    isInherited          = $false
+    Permissions          = @(
+        @{
+            Identity   = '[Test Project]\Test Team'
+            Permission = @{
+                'WORK_ITEM_READ'  = 'Allow'
+                'GENERIC_WRITE'   = 'Allow'
+            }
         }
-    }
+    )
 }
+
+Invoke-DSCResource -Name 'AzDoAreaPermission' -Method Get -Property $properties -ModuleName 'AzureDevOpsDscNative'
 ```
 
-### Example 3
+## Example 3: Sample Configuration using AzDO-DSC-LCM
 
-This example shows how to remove Area Path permissions.
+``` YAML
+parameters: {}
 
-```powershell
-Configuration Example
-{
-
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-
-    node localhost
-    {
-        AzDoAreaPermission 'DeleteAreaPathPermission'
-        {
-            Ensure               = 'Present'
-            ProjectName          = 'Test Project'
-            AreaPath             = '\Test Area\Sub Area'
-            isInherited          = $false
-            # Note: Permissions can be empty to remove all permissions
-            # Ensure = 'Absent' is not required.
-            # Please note that by setting isInherited to $true, the permissions will be inherited from the parent area path.
-            # If you want to remove all permissions, you can set isInherited to $false and provide an empty Permissions array.
-            Permissions          = @()
-        }
-    }
+variables: {
+  ProjectName: SampleProject,
+  RepositoryName: SampleRepository
 }
+
+resources:
+
+  - name: Sample AreaPath Permissions
+    type: AzureDevOpsDscNative/AzDoAreaPermission
+    properties:
+      projectName: $ProjectName
+      AreaPath: '\Test Area\Sub Area'
+      isInherited: false
+      Permissions:
+        - Identity: '[$ProjectName]\TestTeam'
+          Permission:
+            'Edit this node': "Allow"
+            'Manage test suites': "Allow"
 ```
 
+LCM Initialization:
 
+``` PowerShell
+
+$params = @{
+    AzureDevopsOrganizationName = "SampleAzDoOrgName"
+    ConfigurationDirectory      = "C:\Datum\DSCOutput\"
+    ConfigurationUrl            = 'https://configuration-path'
+    JITToken                    = 'SampleJITToken'
+    Mode                        = 'Set'
+    AuthenticationType          = 'ManagedIdentity'
+    ReportPath                  = 'C:\Datum\DSCOutput\Reports'
+}
+
+Invoke-AzDoLCM @params
+
+```

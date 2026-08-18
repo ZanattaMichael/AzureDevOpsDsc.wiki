@@ -1,94 +1,160 @@
-## Parameters
+# DSC AzDoServiceConnectionPermission Resource
 
-| Parameter | Attribute | DataType | Description | Allowed Values |
-| --- | --- | --- | --- | --- |
-| **ProjectName** | Key | System.String | | |
-| **ConnectionName** | Required | System.String | | |
-| **GroupName** | Required | System.String | | |
-| **Ensure** | Write | Ensure | | `Present`, `Absent` |
-| **isInherited** | Write | System.Boolean | | |
-| **Permissions** | Write | System.Collections.Hashtable[] | | |
-| **LookupResult** | Read | System.Collections.Hashtable | | |
+## Syntax
 
-## Description
+```PowerShell
+AzDoServiceConnectionPermission [string] #ResourceName
+{
+    ProjectName     = [String]$ProjectName
+    ConnectionName  = [String]$ConnectionName
+    GroupName       = [String]$GroupName
+    [ isInherited   = [Boolean]$isInherited ]
+    [ Permissions   = [HashTable[]]$Permissions ]
+    [ Ensure        = [String] {'Present', 'Absent'} ]
+}
+```
 
+## Permissions Syntax
 
+``` PowerShell
+AzDoServiceConnectionPermission/Permissions
+{
+    Identity   = [String]$Identity # Syntax
+    #   SYNTAX:     '[ProjectName | OrganizationName]\ServicePrincipalName, UserPrincipalName, UserDisplayName, GroupDisplayName'
+    #   EXAMPLE:    '[TestProject]\UserName@email.com'
+    #   EXAMPLE:    '[SampleOrganizationName]\Project Collection Administrators'
+    Permission = [Hashtable]$Permissions # See 'Permission List'
+}
+```
+
+## Permission Usage
+
+``` PowerShell
+AzDoServiceConnectionPermission/Permissions/Permission
+{
+    PermissionName|PermissionDisplayName = [String]$Name { 'Allow, Deny' }
+}
+```
+
+## Permission List
+
+> Either 'Name' or 'DisplayName' can be used, but we Strongly Recommend that you use 'Name' in your configuration.
+
+| Name | DisplayName | Values | Note |
+| ---- | ----------- | ------ | ---- |
+| Use | Use service connection | [ allow, deny ] | |
+| Administer | Administer service connection | [ allow, deny ] | Not recommended. |
+| Create | Create service connection | [ allow, deny ] | |
+| ViewAuthorization | View authorization | [ allow, deny ] | |
+| ViewEndpoint | View service connection | [ allow, deny ] | |
+
+## Properties
+
+### Common Properties
+
+- **ProjectName**: The name of the Azure DevOps project. This property is mandatory and serves as a key property for the resource.
+- **ConnectionName**: The name of the service connection. This is a key property.
+- **GroupName**: The name of the group to grant permissions to. This is a key property. Use the format `[ProjectName]\GroupName`.
+- **isInherited**: Whether permissions are inherited. Defaults to `$true`.
+- **Permissions**: A HashTable that specifies the permissions to be set. Refer to: 'Permissions Syntax'.
+- **Ensure**: Specifies whether the permissions should exist. Valid values are `Present` and `Absent`.
+
+## Additional Information
+
+This resource manages security permissions on Azure DevOps service connections, controlling which groups or users can use or manage specific service connections in pipelines.
 
 ## Examples
 
-### Example 1
+## Example 1: Sample Configuration using AzDoServiceConnectionPermission Resource
 
-This example shows how to grant permissions on a service connection in an Azure DevOps project.
-
-```powershell
-Configuration Example
-{
+``` PowerShell
+Configuration ExampleConfig {
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
 
-    node localhost
-    {
-        AzDoServiceConnectionPermission 'AddAzDoServiceConnectionPermission'
-        {
+    Node localhost {
+        AzDoServiceConnectionPermission AddServiceConnectionPermission {
             Ensure         = 'Present'
             ProjectName    = 'MyProject'
             ConnectionName = 'MyAzureServiceConnection'
             GroupName      = '[MyProject]\Contributors'
             isInherited    = $true
             Permissions    = @(
-                @{ Permission = 'Use'; Access = 'Allow' }
+                @{
+                    Identity   = '[MyProject]\Contributors'
+                    Permission = @{
+                        'Use' = 'Allow'
+                    }
+                }
             )
         }
     }
 }
+
+Start-DscConfiguration -Path ./ExampleConfig -Wait -Verbose
 ```
 
-### Example 2
+## Example 2: Sample Configuration using Invoke-DSCResource
 
-This example shows how to update permissions on a service connection in an Azure DevOps project.
-
-```powershell
-Configuration Example
-{
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-
-    node localhost
-    {
-        AzDoServiceConnectionPermission 'UpdateAzDoServiceConnectionPermission'
-        {
-            Ensure         = 'Present'
-            ProjectName    = 'MyProject'
-            ConnectionName = 'MyAzureServiceConnection'
-            GroupName      = '[MyProject]\Contributors'
-            isInherited    = $false
-            Permissions    = @(
-                @{ Permission = 'Use'; Access = 'Allow' }
-                @{ Permission = 'Administer'; Access = 'Deny' }
-            )
+``` PowerShell
+# Return the current configuration for AzDoServiceConnectionPermission
+$properties = @{
+    ProjectName    = 'MyProject'
+    ConnectionName = 'MyAzureServiceConnection'
+    GroupName      = '[MyProject]\Contributors'
+    isInherited    = $true
+    Permissions    = @(
+        @{
+            Identity   = '[MyProject]\Contributors'
+            Permission = @{
+                'Use' = 'Allow'
+            }
         }
-    }
+    )
 }
+
+Invoke-DscResource -Name 'AzDoServiceConnectionPermission' -Method Get -Property $properties -ModuleName 'AzureDevOpsDscNative'
 ```
 
-### Example 3
+## Example 3: Sample Configuration using AzDO-DSC-LCM
 
-This example shows how to remove permissions on a service connection in an Azure DevOps project.
+``` YAML
+parameters: {}
 
-```powershell
-Configuration Example
-{
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-
-    node localhost
-    {
-        AzDoServiceConnectionPermission 'RemoveAzDoServiceConnectionPermission'
-        {
-            Ensure         = 'Absent'
-            ProjectName    = 'MyProject'
-            ConnectionName = 'MyAzureServiceConnection'
-            GroupName      = '[MyProject]\Contributors'
-        }
-    }
+variables: {
+  ProjectName: MyProject,
+  ConnectionName: MyAzureServiceConnection
 }
+
+resources:
+- name: Service Connection Contributors Permission
+  type: AzureDevOpsDscNative/AzDoServiceConnectionPermission
+  dependsOn:
+    - AzureDevOpsDscNative/AzDoServiceConnection/MyAzureServiceConnection
+  properties:
+    ProjectName: $ProjectName
+    ConnectionName: $ConnectionName
+    GroupName: '[$ProjectName]\Contributors'
+    isInherited: true
+    Permissions:
+      - Identity: '[$ProjectName]\Contributors'
+        Permission:
+          Use: Allow
+    Ensure: Present
 ```
 
+LCM Initialization:
 
+``` PowerShell
+
+$params = @{
+    AzureDevopsOrganizationName = "SampleAzDoOrgName"
+    ConfigurationDirectory      = "C:\Datum\DSCOutput\"
+    ConfigurationUrl            = 'https://configuration-path'
+    JITToken                    = 'SampleJITToken'
+    Mode                        = 'Set'
+    AuthenticationType          = 'ManagedIdentity'
+    ReportPath                  = 'C:\Datum\DSCOutput\Reports'
+}
+
+Invoke-AzDoLCM @params
+```

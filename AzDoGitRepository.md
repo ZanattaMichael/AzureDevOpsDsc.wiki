@@ -1,69 +1,108 @@
-## Parameters
+# DSC AzDoGitRepository Resource
 
-| Parameter | Attribute | DataType | Description | Allowed Values |
-| --- | --- | --- | --- | --- |
-| **RepositoryName** | Key | System.String | | |
-| **ProjectName** | Required | System.String | The name of the Azure DevOps project where the Git repository is located. | |
-| **Ensure** | Write | Ensure | | `Present`, `Absent` |
-| **SourceRepository** | Write | System.String | The source repository URL. | |
-| **LookupResult** | Read | System.Collections.Hashtable | | |
+## Syntax
 
-## Description
+```PowerShell
+AzDoGitRepository [string] #ResourceName
+{
+    ProjectName          = [String]$ProjectName
+    RepositoryName       = [String]$RepositoryName
+    [ SourceRepository   = [String]$SourceRepository ]
+    [ Ensure             = [String] {'Present', 'Absent'} ]
+}
+```
 
-The AzDoGitRepository class is a DSC resource that allows you to manage Azure DevOps Git repositories.
-It inherits from the AzDevOpsDscResourceBase class.
+## Properties
+
+### Common Properties
+
+## Permission Usage
+
+Not applicable for this resource.
+
+## Permission List
+
+Not applicable for this resource.
+
+## Common Properties
+
+- __Ensure__: Specifies whether the repository should exist. Defaults to 'Present'.
+- __ProjectName__: The name of the Azure DevOps project.
+- __RepositoryName__: The name of the Git repository within the project.
+- __SourceRepository__: (Optional) The source repository from which to create the new repository.
+
+## Additional Information
+
+This resource manages Git repositories in Azure DevOps projects using Desired State Configuration (DSC). It supports creating repositories from scratch or initializing them from a source/template repository.
 
 ## Examples
 
-### Example 1
+## Example 1: Sample Configuration using AzDoGitRepository Resource
 
-This example shows how to add the Git Repository
-
-```powershell
-Configuration Example
-{
-
+``` PowerShell
+Configuration ExampleConfig {
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
 
-    node localhost
-    {
-        AzDoGitRepository 'AddGitRepository'
-        {
-            Ensure               = 'Present'
-            ProjectName          = 'Test Project'
-            RepositoryName       = 'Test Repository'
+    Node localhost {
+        AzDoGitRepository AddGitRepository {
+            Ensure           = 'Present'
+            ProjectName      = 'MyProject'
+            RepositoryName   = 'MyRepository'
+            SourceRepository = 'TemplateRepository'
         }
     }
 }
+
+Start-DscConfiguration -Path ./ExampleConfig -Wait -Verbose
 ```
 
-### Example 2
+## Example 2: Sample Configuration using Invoke-DSCResource
 
-This example shows how to update the Git Repository
-
-```powershell
-```
-
-### Example 3
-
-This example shows how to remove a Git Repository.
-
-```powershell
-Configuration Example
-{
-
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-
-    node localhost
-    {
-        AzDoGitRepository 'RemoveGitRepository'
-        {
-            Ensure               = 'Absent'
-            ProjectName          = 'Test Project'
-            RepositoryName       = 'Test Repository'
-        }
-    }
+``` PowerShell
+# Return the current configuration for AzDoGitRepository
+$properties = @{
+    ProjectName    = 'MyProject'
+    RepositoryName = 'MyRepository'
 }
+
+Invoke-DscResource -Name 'AzDoGitRepository' -Method Get -Property $properties -ModuleName 'AzureDevOpsDscNative'
 ```
 
+## Example 3: Sample Configuration using AzDO-DSC-LCM
 
+``` YAML
+parameters: {}
+
+variables: {
+  ProjectName: MyProject,
+  RepositoryName: MyRepository
+}
+
+resources:
+- name: My Git Repository
+  type: AzureDevOpsDscNative/AzDoGitRepository
+  dependsOn:
+    - AzureDevOpsDscNative/AzDoProject/MyProject
+  properties:
+    ProjectName: $ProjectName
+    RepositoryName: $RepositoryName
+    SourceRepository: TemplateRepository
+    Ensure: Present
+```
+
+LCM Initialization:
+
+``` PowerShell
+
+$params = @{
+    AzureDevopsOrganizationName = "SampleAzDoOrgName"
+    ConfigurationDirectory      = "C:\Datum\DSCOutput\"
+    ConfigurationUrl            = 'https://configuration-path'
+    JITToken                    = 'SampleJITToken'
+    Mode                        = 'Set'
+    AuthenticationType          = 'ManagedIdentity'
+    ReportPath                  = 'C:\Datum\DSCOutput\Reports'
+}
+
+Invoke-AzDoLCM @params
+```

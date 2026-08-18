@@ -1,97 +1,172 @@
-## Parameters
+# DSC AzDoPipelinePermission Resource
 
-| Parameter | Attribute | DataType | Description | Allowed Values |
-| --- | --- | --- | --- | --- |
-| **ProjectName** | Key | System.String | The Azure DevOps project name. | |
-| **GroupName** | Required | System.String | The name of the group whose permissions are being managed. | |
-| **PipelineName** | Required | System.String | The name of the pipeline. | |
-| **Ensure** | Write | Ensure | | `Present`, `Absent` |
-| **isInherited** | Write | System.Boolean | Whether the permissions are inherited. Default is $true. | |
-| **Permissions** | Write | System.Collections.Hashtable[] | Hashtable array of permissions to apply. | |
-| **LookupResult** | Read | System.Collections.Hashtable | | |
+## Syntax
 
-## Description
+```PowerShell
+AzDoPipelinePermission [string] #ResourceName
+{
+    ProjectName   = [String]$ProjectName
+    PipelineName  = [String]$PipelineName
+    GroupName     = [String]$GroupName
+    [ isInherited = [Boolean]$isInherited ]
+    [ Permissions = [HashTable[]]$Permissions ]
+    [ Ensure      = [String] {'Present', 'Absent'} ]
+}
+```
 
-The AzDoPipelinePermission class manages pipeline-level permissions within
-an Azure DevOps project using the Build security namespace.
+## Permissions Syntax
+
+``` PowerShell
+AzDoPipelinePermission/Permissions
+{
+    Identity   = [String]$Identity # Syntax
+    #   SYNTAX:     '[ProjectName | OrganizationName]\ServicePrincipalName, UserPrincipalName, UserDisplayName, GroupDisplayName'
+    #   EXAMPLE:    '[TestProject]\UserName@email.com'
+    #   EXAMPLE:    '[SampleOrganizationName]\Project Collection Administrators'
+    Permission = [Hashtable]$Permissions # See 'Permission List'
+}
+```
+
+## Permission Usage
+
+``` PowerShell
+AzDoPipelinePermission/Permissions/Permission
+{
+    PermissionName|PermissionDisplayName = [String]$Name { 'Allow, Deny' }
+}
+```
+
+## Permission List
+
+> Either 'Name' or 'DisplayName' can be used, but we Strongly Recommend that you use 'Name' in your configuration.
+
+| Name | DisplayName | Values | Note |
+| ---- | ----------- | ------ | ---- |
+| ViewBuilds | View builds | [ allow, deny ] | |
+| EditBuildQuality | Edit build quality | [ allow, deny ] | |
+| RetainIndefinitely | Retain indefinitely | [ allow, deny ] | |
+| DeleteBuilds | Delete builds | [ allow, deny ] | |
+| ManageBuildQualities | Manage build qualities | [ allow, deny ] | |
+| DestroyBuilds | Destroy builds | [ allow, deny ] | |
+| UpdateBuildInformation | Update build information | [ allow, deny ] | |
+| QueueBuilds | Queue builds | [ allow, deny ] | |
+| ManageBuildQueue | Manage build queue | [ allow, deny ] | |
+| StopBuilds | Stop builds | [ allow, deny ] | |
+| ViewBuildDefinition | View build pipeline | [ allow, deny ] | |
+| EditBuildDefinition | Edit build pipeline | [ allow, deny ] | |
+| DeleteBuildDefinition | Delete build pipeline | [ allow, deny ] | |
+| OverrideBuildCheckInValidation | Override check-in validation by build | [ allow, deny ] | |
+| AdministerBuildPermissions | Administer build permissions | [ allow, deny ] | Not recommended. |
+
+## Properties
+
+### Common Properties
+
+- **ProjectName**: The name of the Azure DevOps project. This property is mandatory and serves as a key property for the resource.
+- **PipelineName**: The name of the pipeline. This is a key property.
+- **GroupName**: The name of the group to grant permissions to. This is a key property. Use the format `[ProjectName]\GroupName`.
+- **isInherited**: Whether permissions are inherited from the parent. Defaults to `$true`.
+- **Permissions**: A HashTable that specifies the permissions to be set. Refer to: 'Permissions Syntax'.
+- **Ensure**: Specifies whether the permissions should exist. Valid values are `Present` and `Absent`.
+
+## Additional Information
+
+This resource manages security permissions on individual Azure DevOps pipelines (build security namespace), controlling which groups can view, queue, or manage specific pipeline definitions.
 
 ## Examples
 
-### Example 1
+## Example 1: Sample Configuration using AzDoPipelinePermission Resource
 
-This example shows how to grant permissions on a pipeline in an Azure DevOps project.
-
-```powershell
-Configuration Example
-{
+``` PowerShell
+Configuration ExampleConfig {
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
 
-    node localhost
-    {
-        AzDoPipelinePermission 'AddAzDoPipelinePermission'
-        {
+    Node localhost {
+        AzDoPipelinePermission AddPipelinePermission {
             Ensure       = 'Present'
             ProjectName  = 'MyProject'
             PipelineName = 'MyBuildPipeline'
             GroupName    = '[MyProject]\Contributors'
             isInherited  = $true
             Permissions  = @(
-                @{ Permission = 'ViewBuilds'; Access = 'Allow' }
-                @{ Permission = 'QueueBuilds'; Access = 'Allow' }
+                @{
+                    Identity   = '[MyProject]\Contributors'
+                    Permission = @{
+                        'ViewBuilds'  = 'Allow'
+                        'QueueBuilds' = 'Allow'
+                    }
+                }
             )
         }
     }
 }
+
+Start-DscConfiguration -Path ./ExampleConfig -Wait -Verbose
 ```
 
-### Example 2
+## Example 2: Sample Configuration using Invoke-DSCResource
 
-This example shows how to update pipeline permissions in an Azure DevOps project.
-
-```powershell
-Configuration Example
-{
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-
-    node localhost
-    {
-        AzDoPipelinePermission 'UpdateAzDoPipelinePermission'
-        {
-            Ensure       = 'Present'
-            ProjectName  = 'MyProject'
-            PipelineName = 'MyBuildPipeline'
-            GroupName    = '[MyProject]\Contributors'
-            isInherited  = $false
-            Permissions  = @(
-                @{ Permission = 'ViewBuilds'; Access = 'Allow' }
-                @{ Permission = 'QueueBuilds'; Access = 'Allow' }
-                @{ Permission = 'EditBuildDefinition'; Access = 'Deny' }
-            )
+``` PowerShell
+# Return the current configuration for AzDoPipelinePermission
+$properties = @{
+    ProjectName  = 'MyProject'
+    PipelineName = 'MyBuildPipeline'
+    GroupName    = '[MyProject]\Contributors'
+    isInherited  = $true
+    Permissions  = @(
+        @{
+            Identity   = '[MyProject]\Contributors'
+            Permission = @{
+                'ViewBuilds' = 'Allow'
+            }
         }
-    }
+    )
 }
+
+Invoke-DscResource -Name 'AzDoPipelinePermission' -Method Get -Property $properties -ModuleName 'AzureDevOpsDscNative'
 ```
 
-### Example 3
+## Example 3: Sample Configuration using AzDO-DSC-LCM
 
-This example shows how to remove pipeline permissions in an Azure DevOps project.
+``` YAML
+parameters: {}
 
-```powershell
-Configuration Example
-{
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-
-    node localhost
-    {
-        AzDoPipelinePermission 'RemoveAzDoPipelinePermission'
-        {
-            Ensure       = 'Absent'
-            ProjectName  = 'MyProject'
-            PipelineName = 'MyBuildPipeline'
-            GroupName    = '[MyProject]\Contributors'
-        }
-    }
+variables: {
+  ProjectName: MyProject,
+  PipelineName: MyBuildPipeline
 }
+
+resources:
+- name: Pipeline Contributors Permission
+  type: AzureDevOpsDscNative/AzDoPipelinePermission
+  dependsOn:
+    - AzureDevOpsDscNative/AzDoPipeline/MyBuildPipeline
+  properties:
+    ProjectName: $ProjectName
+    PipelineName: $PipelineName
+    GroupName: '[$ProjectName]\Contributors'
+    isInherited: true
+    Permissions:
+      - Identity: '[$ProjectName]\Contributors'
+        Permission:
+          ViewBuilds: Allow
+          QueueBuilds: Allow
+    Ensure: Present
 ```
 
+LCM Initialization:
 
+``` PowerShell
+
+$params = @{
+    AzureDevopsOrganizationName = "SampleAzDoOrgName"
+    ConfigurationDirectory      = "C:\Datum\DSCOutput\"
+    ConfigurationUrl            = 'https://configuration-path'
+    JITToken                    = 'SampleJITToken'
+    Mode                        = 'Set'
+    AuthenticationType          = 'ManagedIdentity'
+    ReportPath                  = 'C:\Datum\DSCOutput\Reports'
+}
+
+Invoke-AzDoLCM @params
+```

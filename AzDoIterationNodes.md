@@ -1,105 +1,127 @@
-## Parameters
+# DSC AzDoIterationNodes Resource
 
-| Parameter | Attribute | DataType | Description | Allowed Values |
-| --- | --- | --- | --- | --- |
-| **ProjectName** | Key | System.String | Specifies the name of the Azure DevOps project. This parameter is mandatory and serves as the key identifier for the resource. | |
-| **Ensure** | Write | Ensure | | `Present`, `Absent` |
-| **IterationAttributes** | Write | System.Collections.Hashtable[] | Specifies an array of hashtables, each representing attributes for iterations to be managed within the Azure DevOps project. This parameter is mandatory. | |
-| **LookupResult** | Read | System.Collections.Hashtable | | |
+## Syntax
 
-## Description
+```PowerShell
+AzDoIterationNodes [string] #ResourceName
+{
+    ProjectName              = [String]$ProjectName
+    [ IterationAttributes    = [HashTable[]]$IterationAttributes ]
+    [ Ensure                 = [String] {'Present', 'Absent'} ]
+}
+```
 
-The `AzDoIterationNodes` class is a DSC resource that inherits from the `AzDevOpsDscResourceBase` class. It manages iteration paths and their attributes within a specified Azure DevOps project.
+## Properties
+
+### Common Properties
+
+- **ProjectName**: The name of the Azure DevOps project. This property is mandatory and serves as the key property for the resource.
+- **IterationAttributes**: An array of hashtables defining iterations (sprints). Each hashtable can include `Name`, `StartDate`, and `FinishDate`.
+- **Ensure**: Specifies whether the iteration nodes should exist. Valid values are `Present` and `Absent`.
+
+### IterationAttributes Syntax
+
+``` PowerShell
+AzDoIterationNodes/IterationAttributes
+{
+    Name       = [String]$IterationName
+    StartDate  = [String]$StartDate    # Format: 'yyyy-MM-dd'
+    FinishDate = [String]$FinishDate   # Format: 'yyyy-MM-dd'
+}
+```
+
+## Additional Information
+
+This resource manages the iteration (sprint) hierarchy within an Azure DevOps project. Iterations define time-boxed development cycles and can be configured with start and end dates to support sprint planning.
 
 ## Examples
 
-### Example 1
+## Example 1: Sample Configuration using AzDoIterationNodes Resource
 
-This example shows how to ensure that Azure DevOps iteration nodes exist in a project.
-
-```powershell
-Configuration Example
-{
+``` PowerShell
+Configuration ExampleConfig {
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
 
-    node localhost
-    {
-        AzDoIterationNodes 'AddAzDoIterationNodes'
-        {
-            Ensure               = 'Present'
-            ProjectName          = 'MyProject'
-            IterationAttributes  = @(
+    Node localhost {
+        AzDoIterationNodes AddAzDoIterationNodes {
+            Ensure              = 'Present'
+            ProjectName         = 'MyProject'
+            IterationAttributes = @(
                 @{
-                    Name        = 'Sprint 1'
-                    StartDate   = '2024-01-01'
-                    FinishDate  = '2024-01-14'
+                    Name       = 'Sprint 1'
+                    StartDate  = '2024-01-01'
+                    FinishDate = '2024-01-14'
                 }
                 @{
-                    Name        = 'Sprint 2'
-                    StartDate   = '2024-01-15'
-                    FinishDate  = '2024-01-28'
+                    Name       = 'Sprint 2'
+                    StartDate  = '2024-01-15'
+                    FinishDate = '2024-01-28'
                 }
             )
         }
     }
 }
+
+Start-DscConfiguration -Path ./ExampleConfig -Wait -Verbose
 ```
 
-### Example 2
+## Example 2: Sample Configuration using Invoke-DSCResource
 
-This example shows how to update the iteration nodes in an Azure DevOps project.
-
-```powershell
-Configuration Example
-{
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-
-    node localhost
-    {
-        AzDoIterationNodes 'UpdateAzDoIterationNodes'
-        {
-            Ensure               = 'Present'
-            ProjectName          = 'MyProject'
-            IterationAttributes  = @(
-                @{
-                    Name        = 'Sprint 1'
-                    StartDate   = '2024-01-01'
-                    FinishDate  = '2024-01-14'
-                }
-                @{
-                    Name        = 'Sprint 2'
-                    StartDate   = '2024-01-15'
-                    FinishDate  = '2024-01-28'
-                }
-                @{
-                    Name        = 'Sprint 3'
-                    StartDate   = '2024-01-29'
-                    FinishDate  = '2024-02-11'
-                }
-            )
+``` PowerShell
+# Return the current configuration for AzDoIterationNodes
+$properties = @{
+    ProjectName         = 'MyProject'
+    IterationAttributes = @(
+        @{
+            Name       = 'Sprint 1'
+            StartDate  = '2024-01-01'
+            FinishDate = '2024-01-14'
         }
-    }
+    )
 }
+
+Invoke-DscResource -Name 'AzDoIterationNodes' -Method Get -Property $properties -ModuleName 'AzureDevOpsDscNative'
 ```
 
-### Example 3
+## Example 3: Sample Configuration using AzDO-DSC-LCM
 
-This example shows how to remove iteration nodes from an Azure DevOps project.
+``` YAML
+parameters: {}
 
-```powershell
-Configuration Example
-{
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-
-    node localhost
-    {
-        AzDoIterationNodes 'RemoveAzDoIterationNodes'
-        {
-            Ensure      = 'Absent'
-            ProjectName = 'MyProject'
-        }
-    }
+variables: {
+  ProjectName: MyProject
 }
+
+resources:
+- name: MyProject Iteration Nodes
+  type: AzureDevOpsDscNative/AzDoIterationNodes
+  dependsOn:
+    - AzureDevOpsDscNative/AzDoProject/MyProject
+  properties:
+    ProjectName: $ProjectName
+    IterationAttributes:
+      - Name: Sprint 1
+        StartDate: '2024-01-01'
+        FinishDate: '2024-01-14'
+      - Name: Sprint 2
+        StartDate: '2024-01-15'
+        FinishDate: '2024-01-28'
+    Ensure: Present
 ```
 
+LCM Initialization:
 
+``` PowerShell
+
+$params = @{
+    AzureDevopsOrganizationName = "SampleAzDoOrgName"
+    ConfigurationDirectory      = "C:\Datum\DSCOutput\"
+    ConfigurationUrl            = 'https://configuration-path'
+    JITToken                    = 'SampleJITToken'
+    Mode                        = 'Set'
+    AuthenticationType          = 'ManagedIdentity'
+    ReportPath                  = 'C:\Datum\DSCOutput\Reports'
+}
+
+Invoke-AzDoLCM @params
+```

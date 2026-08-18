@@ -1,36 +1,48 @@
-## Parameters
+# DSC AzDoEnvironmentApproval Resource
 
-| Parameter | Attribute | DataType | Description | Allowed Values |
-| --- | --- | --- | --- | --- |
-| **ProjectName** | Key | System.String | | |
-| **Approvers** | Required | System.String[] | | |
-| **EnvironmentName** | Required | System.String | | |
-| **AllowApproverToSelf** | Write | System.Boolean | | |
-| **Ensure** | Write | Ensure | | `Present`, `Absent` |
-| **Instructions** | Write | System.String | | |
-| **RequiredApproverCount** | Write | System.UInt32 | | |
-| **TimeoutInMinutes** | Write | System.UInt32 | | |
-| **LookupResult** | Read | System.Collections.Hashtable | | |
+## Syntax
 
-## Description
+```PowerShell
+AzDoEnvironmentApproval [string] #ResourceName
+{
+    ProjectName               = [String]$ProjectName
+    EnvironmentName           = [String]$EnvironmentName
+    Approvers                 = [String[]]$Approvers
+    [ RequiredApproverCount   = [UInt32]$RequiredApproverCount ]
+    [ AllowApproverToSelf     = [Boolean]$AllowApproverToSelf ]
+    [ TimeoutInMinutes        = [UInt32]$TimeoutInMinutes ]
+    [ Instructions            = [String]$Instructions ]
+    [ Ensure                  = [String] {'Present', 'Absent'} ]
+}
+```
 
+## Properties
 
+### Common Properties
+
+- **ProjectName**: The name of the Azure DevOps project. This property is mandatory and serves as a key property for the resource.
+- **EnvironmentName**: The name of the pipeline environment. This is a key property.
+- **Approvers**: An array of user UPNs or group names who must approve deployments. This is a mandatory property.
+- **RequiredApproverCount**: The minimum number of approvals required. Defaults to `1`.
+- **AllowApproverToSelf**: Whether the user who triggered the pipeline can approve their own deployment. Defaults to `$false`.
+- **TimeoutInMinutes**: How long the approval check waits before timing out. Defaults to `43200` (30 days).
+- **Instructions**: Instructions shown to approvers. Optional.
+- **Ensure**: Specifies whether the approval check should exist. Valid values are `Present` and `Absent`.
+
+## Additional Information
+
+This resource configures approval gates on Azure DevOps pipeline environments. When an approval check is configured, deployments to that environment will pause until the required number of approvers have approved the deployment.
 
 ## Examples
 
-### Example 1
+## Example 1: Sample Configuration using AzDoEnvironmentApproval Resource
 
-This example shows how to configure approval gates on a pipeline environment in an Azure DevOps project.
-
-```powershell
-Configuration Example
-{
+``` PowerShell
+Configuration ExampleConfig {
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
 
-    node localhost
-    {
-        AzDoEnvironmentApproval 'AddAzDoEnvironmentApproval'
-        {
+    Node localhost {
+        AzDoEnvironmentApproval AddApproval {
             Ensure                = 'Present'
             ProjectName           = 'MyProject'
             EnvironmentName       = 'Production'
@@ -38,58 +50,67 @@ Configuration Example
             RequiredApproverCount = 1
             AllowApproverToSelf   = $false
             TimeoutInMinutes      = 1440
-            Instructions          = 'Please review and approve the production deployment.'
+            Instructions          = 'Please review the deployment plan before approving.'
         }
     }
 }
+
+Start-DscConfiguration -Path ./ExampleConfig -Wait -Verbose
 ```
 
-### Example 2
+## Example 2: Sample Configuration using Invoke-DSCResource
 
-This example shows how to update approval gates on a pipeline environment in an Azure DevOps project.
-
-```powershell
-Configuration Example
-{
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-
-    node localhost
-    {
-        AzDoEnvironmentApproval 'UpdateAzDoEnvironmentApproval'
-        {
-            Ensure                = 'Present'
-            ProjectName           = 'MyProject'
-            EnvironmentName       = 'Production'
-            Approvers             = @('approver1@example.com', 'approver2@example.com')
-            RequiredApproverCount = 2
-            AllowApproverToSelf   = $false
-            TimeoutInMinutes      = 2880
-            Instructions          = 'At least 2 approvals required for production deployments.'
-        }
-    }
+``` PowerShell
+# Return the current configuration for AzDoEnvironmentApproval
+$properties = @{
+    ProjectName     = 'MyProject'
+    EnvironmentName = 'Production'
+    Approvers       = @('approver@example.com')
 }
+
+Invoke-DscResource -Name 'AzDoEnvironmentApproval' -Method Get -Property $properties -ModuleName 'AzureDevOpsDscNative'
 ```
 
-### Example 3
+## Example 3: Sample Configuration using AzDO-DSC-LCM
 
-This example shows how to remove approval gates from a pipeline environment in an Azure DevOps project.
+``` YAML
+parameters: {}
 
-```powershell
-Configuration Example
-{
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-
-    node localhost
-    {
-        AzDoEnvironmentApproval 'RemoveAzDoEnvironmentApproval'
-        {
-            Ensure          = 'Absent'
-            ProjectName     = 'MyProject'
-            EnvironmentName = 'Production'
-            Approvers       = @()
-        }
-    }
+variables: {
+  ProjectName: MyProject,
+  EnvironmentName: Production
 }
+
+resources:
+- name: Production Approval Gate
+  type: AzureDevOpsDscNative/AzDoEnvironmentApproval
+  dependsOn:
+    - AzureDevOpsDscNative/AzDoPipelineEnvironment/Production
+  properties:
+    ProjectName: $ProjectName
+    EnvironmentName: $EnvironmentName
+    Approvers:
+      - approver@example.com
+    RequiredApproverCount: 1
+    AllowApproverToSelf: false
+    TimeoutInMinutes: 1440
+    Instructions: Please review the deployment plan before approving.
+    Ensure: Present
 ```
 
+LCM Initialization:
 
+``` PowerShell
+
+$params = @{
+    AzureDevopsOrganizationName = "SampleAzDoOrgName"
+    ConfigurationDirectory      = "C:\Datum\DSCOutput\"
+    ConfigurationUrl            = 'https://configuration-path'
+    JITToken                    = 'SampleJITToken'
+    Mode                        = 'Set'
+    AuthenticationType          = 'ManagedIdentity'
+    ReportPath                  = 'C:\Datum\DSCOutput\Reports'
+}
+
+Invoke-AzDoLCM @params
+```
