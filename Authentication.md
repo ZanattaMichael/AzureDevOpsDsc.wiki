@@ -20,8 +20,8 @@ This directory is used to persist the module's credential cache (`ModuleSettings
 descriptor cache (`SecurityDescriptors.clixml`). The directory must already exist and be writable by
 the account running the DSC configuration.
 
-When using the **AZDO-DSC-LCM** companion project, `Invoke-AZDoLCM` reads this variable and configures
-it automatically — see [LCM Configuration](LCMConfiguration) for details.
+When using the **Dsc.PipelineRunner** companion project, `Invoke-DscPipelineRunner` reads this variable and configures
+it automatically — see [Pipeline Runner Configuration](LCMConfiguration) for details.
 
 ---
 

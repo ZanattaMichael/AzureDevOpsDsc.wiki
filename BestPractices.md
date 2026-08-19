@@ -436,14 +436,15 @@ Compare-DscConfiguration -ReferenceConfiguration ./TestConfiguration
 ## Large-Scale Deployments
 
 For large-scale deployments across many projects and teams, the recommended approach is to use the
-companion **[AZDO-DSC-LCM](https://github.com/ZanattaMichael/AzDO-DSC-LCM)** (Local Configuration
-Manager). It provides a pipeline-based LCM built on [Datum](https://github.com/gaelcolas/Datum)
-that enables layered YAML configuration merging, dependency ordering, conditional logic, and
-organisation-wide policy enforcement without writing individual DSC configuration scripts per project.
+companion **[Dsc.PipelineRunner](https://github.com/ZanattaMichael/Dsc.PipelineRunner)** — a custom
+pipeline runner designed to execute DSC configurations within CI/CD pipelines. It is built on
+[Datum](https://github.com/gaelcolas/Datum) and enables layered YAML configuration merging,
+dependency ordering, conditional logic, and organisation-wide policy enforcement without writing
+individual DSC configuration scripts per project.
 
-See the [LCM Configuration](LCMConfiguration) wiki page for a full walkthrough and example
+See the [Pipeline Runner Configuration](LCMConfiguration) wiki page for a full walkthrough and example
 directory layout. Example configurations are available in the
-[AZDO-DSC-LCM repository](https://github.com/ZanattaMichael/AzDO-DSC-LCM/tree/main/Example%20Configuration).
+[Dsc.PipelineRunner repository](https://github.com/ZanattaMichael/Dsc.PipelineRunner/tree/main/Example%20Configuration).
 
 ### Basic LCM Invocation
 
@@ -457,7 +458,7 @@ $params = @{
     ReportPath                  = 'C:\Datum\DSCOutput\Reports'
 }
 
-Invoke-AzDoLCM @params
+Invoke-DscPipelineRunner @params
 ```
 
 ### Example Resource Stub (YAML)
@@ -482,8 +483,8 @@ resources:
 | Scenario | Use |
 |----------|-----|
 | Single project, small team | Direct `Invoke-DscResource` or DSC configuration script |
-| Multiple projects, shared policy | **AZDO-DSC-LCM** (recommended) |
-| CI/CD pipeline at org scale | **AZDO-DSC-LCM** with Managed Identity or Workload Identity |
+| Multiple projects, shared policy | **Dsc.PipelineRunner** (recommended) |
+| CI/CD pipeline at org scale | **Dsc.PipelineRunner** with Managed Identity or Workload Identity |
 | One-off or exploratory changes | Direct `Invoke-DscResource` |
 
 ## Testing & Validation

@@ -97,12 +97,12 @@ How to configure authentication using `New-AzDoAuthenticationProvider`:
 - Azure CLI Token
 - Workload Identity Federation
 
-### [LCM Configuration](LCMConfiguration)
+### [Pipeline Runner Configuration](LCMConfiguration)
 
 How to apply configurations at scale using the companion
-**[AZDO-DSC-LCM](https://github.com/ZanattaMichael/AzDO-DSC-LCM)** project: Datum-based
-configuration layering, LCM Rules, `dependsOn`/`condition`/`postExecutionScript`, and
-running `Invoke-AZDoLCM`.
+**[Dsc.PipelineRunner](https://github.com/ZanattaMichael/Dsc.PipelineRunner)** project: Datum-based
+configuration layering, Pipeline Rules, `dependsOn`/`condition`/`postExecutionScript`, and
+running `Invoke-DscPipelineRunner`.
 
 ### [Permissions & ACLs](Permissions)
 
@@ -117,7 +117,7 @@ Guidelines and recommendations for using AzureDevOpsDscNative effectively:
 - Security best practices
 - Performance optimisation
 - Error handling and troubleshooting
-- Large-scale deployments with AZDO-DSC-LCM
+- Large-scale deployments with Dsc.PipelineRunner
 
 ### [Examples](Examples)
 
