@@ -69,7 +69,7 @@ Manages permissions for Azure DevOps groups.
 - `isInherited` (Optional) - Whether permissions are inherited from a parent (default: `$true`)
 - `Permissions` (Optional) - Array of permission hashtables, each with `Permission` (name) and `Allow` ($true/$false) keys
 
-[View Full Documentation](Wiki/AzDoGroupPermission)
+[View Full Documentation](wiki/AzDoGroupPermission)
 
 ### AzDoOrganizationSettings
 Configures organization-level settings.
