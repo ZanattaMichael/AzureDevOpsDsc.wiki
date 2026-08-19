@@ -49,7 +49,7 @@ A:
 - **Cross-tenant**: Service Principal
 - **High security**: Certificate-based authentication
 
-See [Authentication Guide](Authentication.md) for details.
+See [Authentication Guide](Authentication) for details.
 
 ### Q: Can I hardcode my credentials in the configuration?
 
@@ -90,7 +90,7 @@ A: **50+ resources** covering:
 - Settings and configurations
 - Permissions and security
 
-See [Resources](Resources.md) for complete list.
+See [Resources](Resources) for complete list.
 
 ### Q: Can I use resources for on-premises Azure DevOps Server?
 
@@ -102,7 +102,7 @@ A: Most resources should work with Azure DevOps Server (on-premises), but:
 ### Q: What if a resource I need doesn't exist?
 
 A:
-1. Check [Resources](Resources.md) - it might exist under different name
+1. Check [Resources](Resources) - it might exist under different name
 2. Check if similar resource can accomplish your goal
 3. File an issue on GitHub requesting the resource
 4. Consider using direct API calls via Script resource as workaround
@@ -215,7 +215,7 @@ A: Common causes:
 4. Invalid property value - check syntax and valid values
 5. Network issue - check connectivity to Azure DevOps
 
-See [Troubleshooting Guide](Troubleshooting.md) for detailed solutions.
+See [Troubleshooting Guide](Troubleshooting) for detailed solutions.
 
 ### Q: How do I debug a failed configuration?
 
@@ -308,7 +308,7 @@ A:
 
 ### Q: Can I add new resources?
 
-A: Yes! See [Contributing Guidelines](CONTRIBUTING.md) for details.
+A: Yes! See [Contributing Guidelines](CONTRIBUTING) for details.
 
 ### Q: How do I report a bug?
 
@@ -326,9 +326,9 @@ A: Create issue on GitHub with:
 
 A:
 1. Check this wiki for documentation
-2. Review [Examples](Examples.md)
-3. See [Troubleshooting Guide](Troubleshooting.md)
-4. Check [Best Practices](BestPractices.md)
+2. Review [Examples](Examples)
+3. See [Troubleshooting Guide](Troubleshooting)
+4. Check [Best Practices](BestPractices)
 5. File issue on GitHub
 
 ### Q: Is there paid support?
@@ -341,10 +341,10 @@ A: The module is maintained by the DSC Community. Contributors and maintainers v
 
 ## More Help
 
-- [Home](Home.md) - Overview
-- [Resources](Resources.md) - Complete resource reference
-- [Examples](Examples.md) - Practical scenarios
-- [Authentication](Authentication.md) - Auth methods
-- [BestPractices](BestPractices.md) - Guidelines
-- [Troubleshooting](Troubleshooting.md) - Problem solving
+- [Home](Home) - Overview
+- [Resources](Resources) - Complete resource reference
+- [Examples](Examples) - Practical scenarios
+- [Authentication](Authentication) - Auth methods
+- [BestPractices](BestPractices) - Guidelines
+- [Troubleshooting](Troubleshooting) - Problem solving
 - [GitHub Issues](https://github.com/dsccommunity/AzureDevOpsDsc/issues) - Report issues

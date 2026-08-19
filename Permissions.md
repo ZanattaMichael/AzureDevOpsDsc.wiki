@@ -45,19 +45,19 @@ AzDoPipelinePermission {
 
 | Resource | Scope | Identity model | Notes |
 |---|---|---|---|
-| [AzDoAreaPermission](Resources/AzDoAreaPermission.md) | Area Path (CSS namespace) | Multi-identity array | Full org-wide ACL scan; 200-400s per test run — see below |
-| [AzDoIterationPermission](Resources/AzDoIterationPermission.md) | Iteration Path (CSS namespace) | Multi-identity array | Full org-wide ACL scan; 200-400s per test run — see below |
-| [AzDoGitPermission](Resources/AzDoGitPermission.md) | Git repository | Multi-identity array | |
-| [AzDoPipelinePermission](Resources/AzDoPipelinePermission.md) | Build pipeline definition | Single identity + `GroupName` | Full org-wide ACL scan; 200-400s per test run — see below |
-| [AzDoProjectPermission](Resources/AzDoProjectPermission.md) | Project (`$PROJECT` namespace) | Single identity + `GroupName` | |
-| [AzDoEnvironmentPermission](Resources/AzDoEnvironmentPermission.md) | Pipeline environment | Single identity + `GroupName` | |
-| [AzDoServiceConnectionPermission](Resources/AzDoServiceConnectionPermission.md) | Service connection / endpoint | Single identity + `GroupName` | |
-| [AzDoAgentPoolPermission](Resources/AzDoAgentPoolPermission.md) | Agent pool | Single identity + `GroupName` | |
-| [AzDoVariableGroupPermission](Resources/AzDoVariableGroupPermission.md) | Variable group ("library item") | Single identity + `GroupName` | |
-| [AzDoArtifactFeedPermission](Resources/AzDoArtifactFeedPermission.md) | Artifact feed | Role-based (`Reader`/`Collaborator`/`Contributor`/`Administrator`), not bit-based | Different model — see its resource page |
-| [AzDoProcessPermission](Resources/AzDoProcessPermission.md) | Process (`$PROCESS` namespace) | Single identity + `ProcessName` as key | Use `ProcessName = 'AllProcesses'` for the org-wide root scope |
-| [AzDoGroupPermission](Resources/AzDoGroupPermission.md) | Identity/group object itself | Single identity + `GroupName` as key | Controls who can read/edit/delete the *group*, not what the group can do elsewhere |
-| [AzDoSecurityNamespacePermission](Resources/AzDoSecurityNamespacePermission.md) | Any raw CSS Security Namespace + token | Single identity + `GroupName` | Generic escape hatch when no dedicated resource exists for a namespace |
+| [AzDoAreaPermission](Resources/AzDoAreaPermission) | Area Path (CSS namespace) | Multi-identity array | Full org-wide ACL scan; 200-400s per test run — see below |
+| [AzDoIterationPermission](Resources/AzDoIterationPermission) | Iteration Path (CSS namespace) | Multi-identity array | Full org-wide ACL scan; 200-400s per test run — see below |
+| [AzDoGitPermission](Resources/AzDoGitPermission) | Git repository | Multi-identity array | |
+| [AzDoPipelinePermission](Resources/AzDoPipelinePermission) | Build pipeline definition | Single identity + `GroupName` | Full org-wide ACL scan; 200-400s per test run — see below |
+| [AzDoProjectPermission](Resources/AzDoProjectPermission) | Project (`$PROJECT` namespace) | Single identity + `GroupName` | |
+| [AzDoEnvironmentPermission](Resources/AzDoEnvironmentPermission) | Pipeline environment | Single identity + `GroupName` | |
+| [AzDoServiceConnectionPermission](Resources/AzDoServiceConnectionPermission) | Service connection / endpoint | Single identity + `GroupName` | |
+| [AzDoAgentPoolPermission](Resources/AzDoAgentPoolPermission) | Agent pool | Single identity + `GroupName` | |
+| [AzDoVariableGroupPermission](Resources/AzDoVariableGroupPermission) | Variable group ("library item") | Single identity + `GroupName` | |
+| [AzDoArtifactFeedPermission](Resources/AzDoArtifactFeedPermission) | Artifact feed | Role-based (`Reader`/`Collaborator`/`Contributor`/`Administrator`), not bit-based | Different model — see its resource page |
+| [AzDoProcessPermission](Resources/AzDoProcessPermission) | Process (`$PROCESS` namespace) | Single identity + `ProcessName` as key | Use `ProcessName = 'AllProcesses'` for the org-wide root scope |
+| [AzDoGroupPermission](Resources/AzDoGroupPermission) | Identity/group object itself | Single identity + `GroupName` as key | Controls who can read/edit/delete the *group*, not what the group can do elsewhere |
+| [AzDoSecurityNamespacePermission](Resources/AzDoSecurityNamespacePermission) | Any raw CSS Security Namespace + token | Single identity + `GroupName` | Generic escape hatch when no dedicated resource exists for a namespace |
 
 ## Permission bit reference by resource
 
@@ -218,7 +218,7 @@ Names below are what you put as hashtable keys in `Permissions`. `[allow, deny]`
 
 ### AzDoSecurityNamespacePermission
 
-Generic resource — the permission bit names depend entirely on which `SecurityNamespace` you target (e.g. `'Build'`, `'Git Repositories'`, `'Project'`). See [its resource page](Resources/AzDoSecurityNamespacePermission.md) for worked examples against multiple namespaces. Prefer a dedicated resource (above) when one exists for your object type; use this one when it doesn't.
+Generic resource — the permission bit names depend entirely on which `SecurityNamespace` you target (e.g. `'Build'`, `'Git Repositories'`, `'Project'`). See [its resource page](Resources/AzDoSecurityNamespacePermission) for worked examples against multiple namespaces. Prefer a dedicated resource (above) when one exists for your object type; use this one when it doesn't.
 
 ## Identity syntax
 
@@ -243,6 +243,6 @@ Examples:
 
 ## See also
 
-- [LCM Configuration](LCMConfiguration.md) — how to apply permission resources (and everything else) at scale via `AZDO-DSC-LCM`
-- [Authentication](Authentication.md) — the identity your DSC run applies these ACLs *as* needs sufficient rights itself (typically Project Collection Administrator or equivalent namespace-level Administer permission)
+- [LCM Configuration](LCMConfiguration) — how to apply permission resources (and everything else) at scale via `AZDO-DSC-LCM`
+- [Authentication](Authentication) — the identity your DSC run applies these ACLs *as* needs sufficient rights itself (typically Project Collection Administrator or equivalent namespace-level Administer permission)
 - [Best Practices](BestPractices.md#security-best-practices) — permission management patterns

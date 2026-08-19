@@ -521,9 +521,9 @@ This guide provides solutions to common issues encountered when using AzureDevOp
 
 If you can't find solution here:
 
-1. **Check resource documentation**: See [Resources](Resources.md) for specific resource help
-2. **Review examples**: Look for similar scenario in [Examples](Examples.md)
-3. **Check Best Practices**: See [Best Practices](BestPractices.md) for patterns
+1. **Check resource documentation**: See [Resources](Resources) for specific resource help
+2. **Review examples**: Look for similar scenario in [Examples](Examples)
+3. **Check Best Practices**: See [Best Practices](BestPractices) for patterns
 4. **Enable logging**: Use verbose/debug output for more details
 5. **Check Azure DevOps status**: Verify service isn't having issues
 6. **Report issue**: File issue on GitHub with configuration and error details

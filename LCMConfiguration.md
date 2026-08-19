@@ -127,7 +127,7 @@ Invoke-AZDoLCM `
 ```
 
 Internally, `Invoke-AZDoLCM`:
-1. Requires the `AZDODSC_CACHE_DIRECTORY` environment variable to be set (throws immediately if it isn't — see the [Authentication](Authentication.md) page for what lives in that directory).
+1. Requires the `AZDODSC_CACHE_DIRECTORY` environment variable to be set (throws immediately if it isn't — see the [Authentication](Authentication) page for what lives in that directory).
 2. Clones `ConfigurationSourcePath` if it's a URL, or uses it directly if it's a local directory.
 3. Compiles the Datum configuration into `exportConfigDir` via `Build-DatumConfiguration`.
 4. Establishes the Azure DevOps authentication provider (PAT or Managed Identity) via `New-AzDoAuthenticationProvider`.
@@ -140,7 +140,7 @@ From `AZDO-DSC-LCM`'s own setup instructions:
 1. Clone `AZDO-DSC-LCM` onto the agent (or a path it can reach), and lay out your Datum configuration directory following the precedence guidance above — put organization-wide policy at the top, project-specific overrides at the bottom, and keep per-project YAML changes minimal to avoid "snowflake" projects.
 2. Store the configuration source in your normal source control, so it's versioned and auditable like any other infrastructure config.
 3. Set up a self-hosted Azure DevOps agent ([Microsoft's agent docs](https://learn.microsoft.com/en-us/azure/devops/pipelines/agents/agents?view=azure-devops)) to run the LCM.
-   - If using **Managed Identity via Azure Arc**, run the Agent Pool service under an administrator account, and add the Arc machine's identity to the **Project Collection Administrators** group (or grant it equivalent namespace-level permissions for whatever it needs to manage — see [Permissions & ACLs](Permissions.md)).
+   - If using **Managed Identity via Azure Arc**, run the Agent Pool service under an administrator account, and add the Arc machine's identity to the **Project Collection Administrators** group (or grant it equivalent namespace-level permissions for whatever it needs to manage — see [Permissions & ACLs](Permissions)).
    - If using **Managed Identity on an Azure VM**, enable the VM's managed identity per [Microsoft's managed identity docs](https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/overview), then grant it Azure DevOps permissions the same way.
    - If using a **PAT**, create a service identity in Azure DevOps and generate its PAT for the pipeline to consume.
 4. Install the modules listed under `RequiredModules` in `source/azdo-dsc-lcm.psd1` on the agent (`PSDesiredStateConfiguration`, `powershell-yaml`, `AzureDevOpsDsc.Common`, `AzureDevOpsDsc`, `datum`, plus anything else listed there for your version) with `Install-Module -Name <ModuleName>`, and confirm with `Get-Module -ListAvailable -Name <ModuleName>`.
@@ -149,6 +149,6 @@ From `AZDO-DSC-LCM`'s own setup instructions:
 
 ## See also
 
-- [Permissions & ACLs](Permissions.md) — the permission resources you'll most often see driven from LCM configuration, plus an `AzDO-DSC-LCM` YAML example for each
-- [Authentication](Authentication.md) — how `AZDODSC_CACHE_DIRECTORY` / `ModuleSettings.clixml` and the LCM's own auth provider relate
+- [Permissions & ACLs](Permissions) — the permission resources you'll most often see driven from LCM configuration, plus an `AzDO-DSC-LCM` YAML example for each
+- [Authentication](Authentication) — how `AZDODSC_CACHE_DIRECTORY` / `ModuleSettings.clixml` and the LCM's own auth provider relate
 - [AZDO-DSC-LCM repository](https://github.com/ZanattaMichael/AzDO-DSC-LCM) — source of truth for anything not covered here

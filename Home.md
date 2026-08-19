@@ -57,7 +57,7 @@ The minimum requirement for this module is PowerShell 7.0.
 - **PowerShell 7.0 or later** — Required for this module
 - **Azure DevOps Account** — Access to an Azure DevOps organisation
 - **Authentication** — Personal Access Token (PAT), Managed Identity, Service Principal, or
-  other supported authentication methods (see [Authentication Guide](Authentication.md))
+  other supported authentication methods (see [Authentication Guide](Authentication))
 
 ### Basic Usage Example
 
@@ -87,7 +87,7 @@ Start-DscConfiguration -Path ./AzureDevOpsConfig -Wait -Verbose
 
 ## Documentation
 
-### [Authentication Guide](Authentication.md)
+### [Authentication Guide](Authentication)
 
 How to configure authentication using `New-AzDoAuthenticationProvider`:
 
@@ -97,19 +97,19 @@ How to configure authentication using `New-AzDoAuthenticationProvider`:
 - Azure CLI Token
 - Workload Identity Federation
 
-### [LCM Configuration](LCMConfiguration.md)
+### [LCM Configuration](LCMConfiguration)
 
 How to apply configurations at scale using the companion
 **[AZDO-DSC-LCM](https://github.com/ZanattaMichael/AzDO-DSC-LCM)** project: Datum-based
 configuration layering, LCM Rules, `dependsOn`/`condition`/`postExecutionScript`, and
 running `Invoke-AZDoLCM`.
 
-### [Permissions & ACLs](Permissions.md)
+### [Permissions & ACLs](Permissions)
 
 The single reference for permissions and ACLs — CSS Security Namespaces, ACL/ACE concepts,
 full permission bit reference, identity syntax, and common pitfalls.
 
-### [Best Practices](BestPractices.md)
+### [Best Practices](BestPractices)
 
 Guidelines and recommendations for using AzureDevOpsDscNative effectively:
 
@@ -119,116 +119,103 @@ Guidelines and recommendations for using AzureDevOpsDscNative effectively:
 - Error handling and troubleshooting
 - Large-scale deployments with AZDO-DSC-LCM
 
-### [Examples](Examples.md)
+### [Examples](Examples)
 
 Practical examples and scenarios covering project setup, security, CI/CD pipelines, artifact
 feeds, and team structure automation.
 
-### [FAQ](FAQ.md)
+### [FAQ](FAQ)
 
 Frequently asked questions.
 
-### [Troubleshooting](Troubleshooting.md)
+### [Troubleshooting](Troubleshooting)
 
 Common issues and how to resolve them.
 
 ## DSC Resource Documentation
 
-### Resources with detailed documentation
-
-* [AzDoGitPermission](Resources/AzDoGitPermission.md)
-* [AzDoGitRepository](Resources/AzDoGitRepository.md)
-* [AzDoGroupMember](Resources/AzDoGroupMember.md)
-* [AzDoGroupPermission](Resources/AzDoGroupPermission.md)
-* [AzDoOrganizationGroup](Resources/AzDoOrganizationGroup.md)
-* [AzDoProject](Resources/AzDoProject.md)
-* [AzDoProjectGroup](Resources/AzDoProjectGroup.md)
-* [AzDoProjectServices](Resources/AzDoProjectServices.md)
-
-### All available resources
-
 AzureDevOpsDscNative includes **49 DSC resources** covering:
 
-**Organisation & Groups**
+### Organisation & Groups
 
-- `AzDoOrganizationGroup` — Manage organisation-level groups
-- `AzDoGroupMember` — Manage group membership
-- `AzDoGroupPermission` — Manage group permissions
-- `AzDoOrganizationSettings` — Configure organisation settings
-- `AzDoUserEntitlement` — Manage user entitlements
+* [AzDoOrganizationGroup](Resources/AzDoOrganizationGroup) — Manage organisation-level groups
+* [AzDoGroupMember](Resources/AzDoGroupMember) — Manage group membership
+* [AzDoGroupPermission](Resources/AzDoGroupPermission) — Manage group permissions
+* `AzDoOrganizationSettings` — Configure organisation settings
+* `AzDoUserEntitlement` — Manage user entitlements
 
-**Projects**
+### Projects
 
-- `AzDoProject` — Create and manage projects
-- `AzDoProjectGroup` — Manage project groups
-- `AzDoProjectServices` — Manage project services
-- `AzDoProjectPermission` — Manage project permissions
+* [AzDoProject](Resources/AzDoProject) — Create and manage projects
+* [AzDoProjectGroup](Resources/AzDoProjectGroup) — Manage project groups
+* [AzDoProjectServices](Resources/AzDoProjectServices) — Manage project services
+* [AzDoProjectPermission](Resources/AzDoProjectPermission) — Manage project permissions
 
-**Teams**
+### Teams
 
-- `AzDoTeam` — Create and manage teams
-- `AzDoTeamMember` — Manage team membership
-- `AzDoTeamSettings` — Configure team settings
+* [AzDoTeam](Resources/AzDoTeam) — Create and manage teams
+* [AzDoTeamMember](Resources/AzDoTeamMember) — Manage team membership
+* `AzDoTeamSettings` — Configure team settings
 
-**Repository & Git**
+### Repository & Git
 
-- `AzDoGitRepository` — Create and manage Git repositories
-- `AzDoGitPermission` — Manage repository permissions
-- `AzDoRepositorySettings` — Configure repository settings
-- `AzDoAreaNodes` — Manage area nodes
-- `AzDoIterationNodes` — Manage iteration nodes
+* [AzDoGitRepository](Resources/AzDoGitRepository) — Create and manage Git repositories
+* [AzDoGitPermission](Resources/AzDoGitPermission) — Manage repository permissions
+* `AzDoRepositorySettings` — Configure repository settings
+* [AzDoAreaNodes](Resources/AzDoAreaNodes) — Manage area nodes
+* [AzDoIterationNodes](Resources/AzDoIterationNodes) — Manage iteration nodes
 
-**Permissions & Security**
+### Permissions & Security
 
-- `AzDoAreaPermission` — Manage area permissions
-- `AzDoIterationPermission` — Manage iteration permissions
-- `AzDoSecurityNamespacePermission` — Manage security namespace permissions
-- `AzDoBranchPolicy` — Configure branch policies
+* [AzDoAreaPermission](Resources/AzDoAreaPermission) — Manage area permissions
+* [AzDoIterationPermission](Resources/AzDoIterationPermission) — Manage iteration permissions
+* [AzDoSecurityNamespacePermission](Resources/AzDoSecurityNamespacePermission) — Manage security namespace permissions
+* [AzDoBranchPolicy](Resources/AzDoBranchPolicy) — Configure branch policies
 
-**Pipelines & CI/CD**
+### Pipelines & CI/CD
 
-- `AzDoPipeline` — Create and manage pipelines
-- `AzDoPipelinePermission` — Manage pipeline permissions
-- `AzDoPipelineEnvironment` — Manage pipeline environments
-- `AzDoEnvironmentPermission` — Manage environment permissions
-- `AzDoEnvironmentApproval` — Configure environment approvals
-- `AzDoPipelineSettings` — Configure pipeline settings
-- `AzDoCheckConfiguration` — Manage pipeline checks
+* [AzDoPipeline](Resources/AzDoPipeline) — Create and manage pipelines
+* [AzDoPipelinePermission](Resources/AzDoPipelinePermission) — Manage pipeline permissions
+* [AzDoPipelineEnvironment](Resources/AzDoPipelineEnvironment) — Manage pipeline environments
+* [AzDoEnvironmentPermission](Resources/AzDoEnvironmentPermission) — Manage environment permissions
+* [AzDoEnvironmentApproval](Resources/AzDoEnvironmentApproval) — Configure environment approvals
+* [AzDoPipelineSettings](Resources/AzDoPipelineSettings) — Configure pipeline settings
+* `AzDoCheckConfiguration` — Manage pipeline checks
 
-**Service Connections & Variables**
+### Service Connections & Variables
 
-- `AzDoServiceConnection` — Create and manage service connections
-- `AzDoServiceConnectionPermission` — Manage service connection permissions
-- `AzDoVariableGroup` — Create and manage variable groups
-- `AzDoVariableGroupPermission` — Manage variable group permissions
+* [AzDoServiceConnection](Resources/AzDoServiceConnection) — Create and manage service connections
+* [AzDoServiceConnectionPermission](Resources/AzDoServiceConnectionPermission) — Manage service connection permissions
+* [AzDoVariableGroup](Resources/AzDoVariableGroup) — Create and manage variable groups
+* [AzDoVariableGroupPermission](Resources/AzDoVariableGroupPermission) — Manage variable group permissions
 
-**Agents & Infrastructure**
+### Agents & Infrastructure
 
-- `AzDoAgentPool` — Create and manage agent pools
-- `AzDoAgentPoolPermission` — Manage agent pool permissions
-- `AzDoAgentQueue` — Manage agent queues
-- `AzDoDeploymentGroup` — Create and manage deployment groups
+* [AzDoAgentPool](Resources/AzDoAgentPool) — Create and manage agent pools
+* [AzDoAgentPoolPermission](Resources/AzDoAgentPoolPermission) — Manage agent pool permissions
+* [AzDoAgentQueue](Resources/AzDoAgentQueue) — Manage agent queues
+* [AzDoDeploymentGroup](Resources/AzDoDeploymentGroup) — Create and manage deployment groups
 
-**Artifacts**
+### Artifacts
 
-- `AzDoArtifactFeed` — Create and manage artifact feeds
-- `AzDoArtifactFeedPermission` — Manage feed permissions
-- `AzDoArtifactFeedSettings` — Configure feed settings
-- `AzDoArtifactFeedView` — Manage feed views
+* [AzDoArtifactFeed](Resources/AzDoArtifactFeed) — Create and manage artifact feeds
+* [AzDoArtifactFeedPermission](Resources/AzDoArtifactFeedPermission) — Manage feed permissions
+* [AzDoArtifactFeedSettings](Resources/AzDoArtifactFeedSettings) — Configure feed settings
+* [AzDoArtifactFeedView](Resources/AzDoArtifactFeedView) — Manage feed views
 
-**Other Resources**
+### Other Resources
 
-- `AzDoWiki` — Manage project wikis
-- `AzDoTaskGroup` — Create and manage task groups
-- `AzDoExtension` — Manage extensions
-- `AzDoAuditStream` — Configure audit streams
-- `AzDoNotificationSubscription` — Manage notification subscriptions
-- `AzDoServiceHook` — Create and manage service hooks
-- `AzDoProcess` — Create and manage custom processes
-- `AzDoProcessPermission` — Manage process permissions
-- `AzDoWIPTags` — Manage WIP tags
+* `AzDoWiki` — Manage project wikis
+* `AzDoTaskGroup` — Create and manage task groups
+* `AzDoExtension` — Manage extensions
+* `AzDoAuditStream` — Configure audit streams
+* `AzDoNotificationSubscription` — Manage notification subscriptions
+* `AzDoServiceHook` — Create and manage service hooks
+* `AzDoProcess` — Create and manage custom processes
+* `AzDoProcessPermission` — Manage process permissions
+* [AzDoWIPTags](Resources/AzDoWIPTags) — Manage WIP tags
 
 ## Change log
 
 A full list of changes in each version can be found in the
-[change log](https://github.com/ZanattaMichael/AzureDevOpsDsc/blob/main/CHANGELOG.md).
+[change log](https://github.com/ZanattaMichael/AzureDevOpsDsc/blob/main/CHANGELOG).
