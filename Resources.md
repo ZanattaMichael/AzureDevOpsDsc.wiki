@@ -49,7 +49,7 @@ Manages Azure DevOps organization-level groups.
 - `Ensure` (Optional) - Ensure presence or absence
 - `GroupDescription` (Optional) - Description of the group
 
-[View Full Documentation](Resources/AzDoOrganizationGroup)
+[View Full Documentation](/AzDoOrganizationGroup)
 
 ### AzDoGroupMember
 Manages membership within Azure DevOps groups.
@@ -59,7 +59,7 @@ Manages membership within Azure DevOps groups.
 - `GroupMembers` (Required) - Array of member descriptors/UPNs to add to the group
 - `Ensure` (Optional) - Ensure presence or absence
 
-[View Full Documentation](Resources/AzDoGroupMember)
+[View Full Documentation](/AzDoGroupMember)
 
 ### AzDoGroupPermission
 Manages permissions for Azure DevOps groups.
@@ -103,7 +103,7 @@ Creates and manages Azure DevOps projects.
 - `Visibility` (Optional) - 'Public' or 'Private' (default: 'Private')
 - `Ensure` (Optional) - Ensure presence or absence
 
-[View Full Documentation](Resources/AzDoProject)
+[View Full Documentation](/AzDoProject)
 
 ### AzDoProjectGroup
 Manages groups at the project level.
@@ -114,7 +114,7 @@ Manages groups at the project level.
 - `GroupDescription` (Optional) - Description of the group
 - `Ensure` (Optional) - Ensure presence or absence
 
-[View Full Documentation](Resources/AzDoProjectGroup)
+[View Full Documentation](/AzDoProjectGroup)
 
 ### AzDoProjectServices
 Manages which services are enabled for a project.
@@ -123,7 +123,7 @@ Manages which services are enabled for a project.
 - `ProjectName` (Key, Required) - Name of the project
 - Various service properties (Pipelines, Repos, Boards, etc.)
 
-[View Full Documentation](Resources/AzDoProjectServices)
+[View Full Documentation](/AzDoProjectServices)
 
 ### AzDoProjectPermission
 Manages project-level permissions.
@@ -134,7 +134,7 @@ Manages project-level permissions.
 - `PermissionName` (Key, Required) - Name of the permission
 - `Allow/Deny` (Optional) - Permission setting
 
-[View Full Documentation](Resources/AzDoProjectPermission)
+[View Full Documentation](/AzDoProjectPermission)
 
 ### AzDoProjectSettings
 Configures project-level settings.
@@ -157,7 +157,7 @@ Creates and manages teams within a project.
 - `TeamDescription` (Optional) - Description of the team
 - `Ensure` (Optional) - Ensure presence or absence
 
-[View Full Documentation](Resources/AzDoTeam)
+[View Full Documentation](/AzDoTeam)
 
 ### AzDoTeamMember
 Manages team membership.
@@ -168,7 +168,7 @@ Manages team membership.
 - `MemberName` (Key, Required) - Name/email of the member
 - `Ensure` (Optional) - Ensure presence or absence
 
-[View Full Documentation](Resources/AzDoTeamMember)
+[View Full Documentation](/AzDoTeamMember)
 
 ### AzDoTeamSettings
 Configures team-specific settings.
@@ -192,7 +192,7 @@ Creates and manages Git repositories.
 - `Ensure` (Optional) - Ensure presence or absence
 - `DefaultBranch` (Optional) - Default branch name
 
-[View Full Documentation](Resources/AzDoGitRepository)
+[View Full Documentation](/AzDoGitRepository)
 
 ### AzDoGitPermission
 Manages Git repository permissions.
@@ -203,7 +203,7 @@ Manages Git repository permissions.
 - `IdentityName` (Key, Required) - Name of the identity/group
 - `PermissionName` (Key, Required) - Name of the permission
 
-[View Full Documentation](Resources/AzDoGitPermission)
+[View Full Documentation](/AzDoGitPermission)
 
 ### AzDoRepositorySettings
 Configures repository-level settings.
@@ -222,7 +222,7 @@ Manages area nodes (work item classification).
 - `ProjectName` (Key, Required) - Name of the project
 - `Ensure` (Optional) - Ensure presence or absence
 
-[View Full Documentation](Resources/AzDoAreaNodes)
+[View Full Documentation](/AzDoAreaNodes)
 
 ### AzDoIterationNodes
 Manages iteration/sprint nodes.
@@ -233,7 +233,7 @@ Manages iteration/sprint nodes.
 - `StartDate` (Optional) - Start date of the iteration
 - `EndDate` (Optional) - End date of the iteration
 
-[View Full Documentation](Resources/AzDoIterationNodes)
+[View Full Documentation](/AzDoIterationNodes)
 
 ---
 
@@ -248,7 +248,7 @@ Manages permissions for area nodes.
 - `IdentityName` (Key, Required) - Name of the identity/group
 - `PermissionName` (Key, Required) - Name of the permission
 
-[View Full Documentation](Resources/AzDoAreaPermission)
+[View Full Documentation](/AzDoAreaPermission)
 
 ### AzDoIterationPermission
 Manages permissions for iteration nodes.
@@ -259,7 +259,7 @@ Manages permissions for iteration nodes.
 - `IdentityName` (Key, Required) - Name of the identity/group
 - `PermissionName` (Key, Required) - Name of the permission
 
-[View Full Documentation](Resources/AzDoIterationPermission)
+[View Full Documentation](/AzDoIterationPermission)
 
 ### AzDoSecurityNamespacePermission
 Manages permissions at the security namespace level.
@@ -269,7 +269,7 @@ Manages permissions at the security namespace level.
 - `IdentityName` (Key, Required) - Name of the identity/group
 - `PermissionName` (Key, Required) - Name of the permission
 
-[View Full Documentation](Resources/AzDoSecurityNamespacePermission)
+[View Full Documentation](/AzDoSecurityNamespacePermission)
 
 ### AzDoBranchPolicy
 Configures branch protection policies.
@@ -280,7 +280,7 @@ Configures branch protection policies.
 - `BranchName` (Key, Required) - Branch to protect
 - Various policy properties
 
-[View Full Documentation](Resources/AzDoBranchPolicy)
+[View Full Documentation](/AzDoBranchPolicy)
 
 ---
 
@@ -295,7 +295,7 @@ Creates and manages pipelines.
 - `YamlPath` (Optional) - Path to pipeline YAML file
 - `Ensure` (Optional) - Ensure presence or absence
 
-[View Full Documentation](Resources/AzDoPipeline)
+[View Full Documentation](/AzDoPipeline)
 
 ### AzDoPipelinePermission
 Manages pipeline permissions.
@@ -306,7 +306,7 @@ Manages pipeline permissions.
 - `IdentityName` (Key, Required) - Name of the identity/group
 - `PermissionName` (Key, Required) - Name of the permission
 
-[View Full Documentation](Resources/AzDoPipelinePermission)
+[View Full Documentation](/AzDoPipelinePermission)
 
 ### AzDoPipelineEnvironment
 Manages deployment environments for pipelines.
@@ -316,7 +316,7 @@ Manages deployment environments for pipelines.
 - `ProjectName` (Key, Required) - Name of the project
 - `Ensure` (Optional) - Ensure presence or absence
 
-[View Full Documentation](Resources/AzDoPipelineEnvironment)
+[View Full Documentation](/AzDoPipelineEnvironment)
 
 ### AzDoEnvironmentPermission
 Manages environment permissions.
@@ -327,7 +327,7 @@ Manages environment permissions.
 - `IdentityName` (Key, Required) - Name of the identity/group
 - `PermissionName` (Key, Required) - Name of the permission
 
-[View Full Documentation](Resources/AzDoEnvironmentPermission)
+[View Full Documentation](/AzDoEnvironmentPermission)
 
 ### AzDoEnvironmentApproval
 Configures environment approvals.
@@ -338,7 +338,7 @@ Configures environment approvals.
 - `ApproverName` (Key, Required) - Name of the approver
 - `Ensure` (Optional) - Ensure presence or absence
 
-[View Full Documentation](Resources/AzDoEnvironmentApproval)
+[View Full Documentation](/AzDoEnvironmentApproval)
 
 ### AzDoPipelineSettings
 Configures pipeline-level settings.
@@ -347,7 +347,7 @@ Configures pipeline-level settings.
 - `ProjectName` (Key, Required) - Name of the project
 - Various pipeline settings properties
 
-[View Full Documentation](Resources/AzDoPipelineSettings)
+[View Full Documentation](/AzDoPipelineSettings)
 
 ### AzDoCheckConfiguration
 Manages pipeline check configurations.
@@ -372,7 +372,7 @@ Creates and manages service connections.
 - Various connection-specific properties
 - `Ensure` (Optional) - Ensure presence or absence
 
-[View Full Documentation](Resources/AzDoServiceConnection)
+[View Full Documentation](/AzDoServiceConnection)
 
 ### AzDoServiceConnectionPermission
 Manages service connection permissions.
@@ -383,7 +383,7 @@ Manages service connection permissions.
 - `IdentityName` (Key, Required) - Name of the identity/group
 - `PermissionName` (Key, Required) - Name of the permission
 
-[View Full Documentation](Resources/AzDoServiceConnectionPermission)
+[View Full Documentation](/AzDoServiceConnectionPermission)
 
 ### AzDoVariableGroup
 Creates and manages variable groups.
@@ -394,7 +394,7 @@ Creates and manages variable groups.
 - `Variables` (Optional) - Hashtable of variables
 - `Ensure` (Optional) - Ensure presence or absence
 
-[View Full Documentation](Resources/AzDoVariableGroup)
+[View Full Documentation](/AzDoVariableGroup)
 
 ### AzDoVariableGroupPermission
 Manages variable group permissions.
@@ -405,7 +405,7 @@ Manages variable group permissions.
 - `IdentityName` (Key, Required) - Name of the identity/group
 - `PermissionName` (Key, Required) - Name of the permission
 
-[View Full Documentation](Resources/AzDoVariableGroupPermission)
+[View Full Documentation](/AzDoVariableGroupPermission)
 
 ---
 
@@ -419,7 +419,7 @@ Creates and manages agent pools.
 - `PoolDescription` (Optional) - Description of the pool
 - `Ensure` (Optional) - Ensure presence or absence
 
-[View Full Documentation](Resources/AzDoAgentPool)
+[View Full Documentation](/AzDoAgentPool)
 
 ### AzDoAgentPoolPermission
 Manages agent pool permissions.
@@ -429,7 +429,7 @@ Manages agent pool permissions.
 - `IdentityName` (Key, Required) - Name of the identity/group
 - `PermissionName` (Key, Required) - Name of the permission
 
-[View Full Documentation](Resources/AzDoAgentPoolPermission)
+[View Full Documentation](/AzDoAgentPoolPermission)
 
 ### AzDoAgentQueue
 Manages agent queues (project-level queue mappings).
@@ -439,7 +439,7 @@ Manages agent queues (project-level queue mappings).
 - `ProjectName` (Key, Required) - Name of the project
 - `PoolName` (Required) - Associated agent pool name
 
-[View Full Documentation](Resources/AzDoAgentQueue)
+[View Full Documentation](/AzDoAgentQueue)
 
 ### AzDoDeploymentGroup
 Creates and manages deployment groups.
@@ -449,7 +449,7 @@ Creates and manages deployment groups.
 - `ProjectName` (Key, Required) - Name of the project
 - `Ensure` (Optional) - Ensure presence or absence
 
-[View Full Documentation](Resources/AzDoDeploymentGroup)
+[View Full Documentation](/AzDoDeploymentGroup)
 
 ---
 
@@ -464,7 +464,7 @@ Creates and manages artifact feeds.
 - `FeedDescription` (Optional) - Description of the feed
 - `Ensure` (Optional) - Ensure presence or absence
 
-[View Full Documentation](Resources/AzDoArtifactFeed)
+[View Full Documentation](/AzDoArtifactFeed)
 
 ### AzDoArtifactFeedPermission
 Manages artifact feed permissions.
@@ -475,7 +475,7 @@ Manages artifact feed permissions.
 - `IdentityName` (Key, Required) - Name of the identity/group
 - `Role` (Optional) - Role for the identity
 
-[View Full Documentation](Resources/AzDoArtifactFeedPermission)
+[View Full Documentation](/AzDoArtifactFeedPermission)
 
 ### AzDoArtifactFeedSettings
 Configures artifact feed settings.
@@ -485,7 +485,7 @@ Configures artifact feed settings.
 - `ProjectName` (Key, Required) - Name of the project
 - Various feed settings properties
 
-[View Full Documentation](Resources/AzDoArtifactFeedSettings)
+[View Full Documentation](/AzDoArtifactFeedSettings)
 
 ### AzDoArtifactFeedView
 Manages artifact feed views.
@@ -496,7 +496,7 @@ Manages artifact feed views.
 - `ProjectName` (Key, Required) - Name of the project
 - `Ensure` (Optional) - Ensure presence or absence
 
-[View Full Documentation](Resources/AzDoArtifactFeedView)
+[View Full Documentation](/AzDoArtifactFeedView)
 
 ---
 
@@ -595,7 +595,7 @@ Manages Work-In-Progress (WIP) tags.
 - `ProjectName` (Key, Required) - Name of the project
 - `Ensure` (Optional) - Ensure presence or absence
 
-[View Full Documentation](Resources/AzDoWIPTags)
+[View Full Documentation](/AzDoWIPTags)
 
 ---
 
