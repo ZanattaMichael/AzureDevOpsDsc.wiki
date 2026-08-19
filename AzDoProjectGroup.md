@@ -1,40 +1,32 @@
-# DSC AzDoProjectGroup Resource
+## Parameters
 
-## Syntax
+| Parameter | Attribute | DataType | Description | Allowed Values |
+| --- | --- | --- | --- | --- |
+| **GroupName** | Key | System.String | The name of the project group. | |
+| **ProjectName** | Required | System.String | The name of the Azure DevOps project associated with the project group. | |
+| **Ensure** | Write | Ensure | | `Present`, `Absent` |
+| **GroupDescription** | Write | System.String | The description of the project group. | |
+| **LookupResult** | Read | System.Collections.Hashtable | | |
 
-```PowerShell
-AzDoProjectGroup [string] #ResourceName
-{
-    GroupName = [String]$GroupName
-    ProjectName = [String]$ProjectName
-    [ GroupDescription = [String]$GroupDescription ]
-    [ Ensure = [String] {'Present', 'Absent'} ]
-}
-```
+## Description
 
-## Properties
-
-### Common Properties
-
-- **GroupName**: The name of the project group. This property is mandatory and serves as the key property for the resource.
-- **ProjectName**: The name of the Azure DevOps project associated with this group. This property is mandatory.
-- **GroupDescription**: A description of the project group.
-- **Ensure**: Specifies whether the project group should exist. Defaults to 'Present'.
-
-## Additional Information
-
-This resource is used to manage Azure DevOps project groups using Desired State Configuration (DSC). It allows you to define the properties of an Azure DevOps project group and ensures that the group is configured according to those properties.
+The AzDoProjectGroup class is a DSC resource that allows you to manage Azure DevOps project groups.
 
 ## Examples
 
-### Example 1: Sample Configuration using AzDoProjectGroup Resource
+### Example 1
 
-```PowerShell
-Configuration ExampleConfig {
-    Import-DscResource -ModuleName 'AzDevOpsDsc'
+This example shows how to add a Project Group
 
-    Node localhost {
-        AzDoProjectGroup ProjectGroup {
+```powershell
+Configuration Example
+{
+
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoProjectGroup 'AddProjectGroup' {
             Ensure              = 'Present'
             GroupName           = 'SampleProjectGroup'
             ProjectName         = 'SampleProject'
@@ -42,63 +34,49 @@ Configuration ExampleConfig {
         }
     }
 }
-
-ExampleConfig
-Start-DscConfiguration -Path ./ExampleConfig -Wait -Verbose
 ```
 
-### Example 2: Sample Configuration using Invoke-DSCResource
+### Example 2
 
-```PowerShell
-# Return the current configuration for AzDoProjectGroup
-# Ensure is not required
-$properties = @{
-    GroupName = 'SampleProjectGroup'
-    ProjectName = 'SampleProject'
-    GroupDescription = 'This is a sample project group!'
+This example shows how to update a Project Group
+
+```powershell
+Configuration Example
+{
+
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoProjectGroup 'UpdateProjectGroup' {
+            Ensure              = 'Present'
+            GroupName           = 'SampleProjectGroup'
+            ProjectName         = 'SampleProject'
+            GroupDescription    = 'New project group description'
+        }
+    }
 }
-
-Invoke-DSCResource -Name 'AzDoProjectGroup' -Method Get -Property $properties -ModuleName 'AzureDevOpsDscNative'
 ```
 
-### Example 3: Sample Configuration using Dsc.PipelineRunner
+### Example 3
 
-```YAML
-parameters: {}
+This example shows how to remove a Project Group
 
-variables: {
-   "PlaceHolder2": "PlaceHolder"  
+```powershell
+Configuration Example
+{
+
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoProjectGroup 'RemoveProjectGroup' {
+            Ensure              = 'Absent'
+            GroupName           = 'SampleProjectGroup'
+            ProjectName         = 'SampleProject'
+        }
+    }
 }
-
-resources:
-- name: Team Leaders Project Group
-  type: AzureDevOpsDscNative/AzDoProjectGroup
-  properties:
-    GroupName: AZDO_TeamLeaders_ProjectGroup
-    ProjectName: SampleProject
-    GroupDescription: Team Leaders Project Group
-
-- name: Service Accounts Project Group
-  type: AzureDevOpsDscNative/AzDoProjectGroup
-  properties:
-    GroupName: AZDO_ServiceAccounts_ProjectGroup
-    ProjectName: SampleProject
-    GroupDescription: Service Accounts Project Group
 ```
 
-LCM Initialization:
 
-```PowerShell
-
-$params = @{
-    AzureDevopsOrganizationName = "SampleAzDoOrgName"
-    ConfigurationDirectory      = "C:\Datum\DSCOutput\"
-    ConfigurationUrl            = 'https://configuration-path'
-    JITToken                    = 'SampleJITToken'
-    Mode                        = 'Set'
-    AuthenticationType          = 'ManagedIdentity'
-    ReportPath                  = 'C:\Datum\DSCOutput\Reports'
-}
-
-Invoke-DscPipelineRunner @params
-```

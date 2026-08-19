@@ -1,46 +1,34 @@
-# DSC AzDoProjectServices Resource
+## Parameters
 
-## Syntax
+| Parameter | Attribute | DataType | Description | Allowed Values |
+| --- | --- | --- | --- | --- |
+| **ProjectName** | Key | System.String | The name of the Azure DevOps project. | |
+| **AzureArtifact** | Write | System.String | Specifies whether Azure artifacts are enabled or disabled for the project. Valid values are 'Enabled' and 'Disabled'. The default value is 'Enabled'. | `Enabled`, `Disabled` |
+| **BuildPipelines** | Write | System.String | Specifies whether build pipelines are enabled or disabled for the project. Valid values are 'Enabled' and 'Disabled'. The default value is 'Enabled'. | `Enabled`, `Disabled` |
+| **Ensure** | Write | Ensure | | `Present`, `Absent` |
+| **GitRepositories** | Write | System.String | Specifies whether Git repositories are enabled or disabled for the project. Valid values are 'Enabled' and 'Disabled'. The default value is 'Enabled'. | `Enabled`, `Disabled` |
+| **TestPlans** | Write | System.String | Specifies whether test plans are enabled or disabled for the project. Valid values are 'Enabled' and 'Disabled'. The default value is 'Enabled'. | `Enabled`, `Disabled` |
+| **WorkBoards** | Write | System.String | Specifies whether work boards are enabled or disabled for the project. Valid values are 'Enabled' and 'Disabled'. The default value is 'Enabled'. | `Enabled`, `Disabled` |
+| **LookupResult** | Read | System.Collections.Hashtable | | |
 
-```PowerShell
-AzDoProjectServices [string] #ResourceName
-{
-    ProjectName = [String]$ProjectName
-    [ GitRepositories = [String]$GitRepositories { 'Enabled' | 'Disabled' } ]
-    [ WorkBoards = [String]$WorkBoards { 'Enabled' | 'Disabled' } ]
-    [ BuildPipelines = [String]$BuildPipelines { 'Enabled' | 'Disabled' } ]
-    [ TestPlans = [String]$TestPlans { 'Enabled' | 'Disabled' } ]
-    [ AzureArtifact = [String]$AzureArtifact { 'Enabled' | 'Disabled' } ]
-    [ Ensure = [String] {'Present', 'Absent'} ]
-}
-```
+## Description
 
-## Properties
-
-### Common Properties
-
-- **ProjectName**: The name of the Azure DevOps project. This property is mandatory and serves as the key property for the resource.
-- **GitRepositories**: Specifies whether Git repositories are enabled or disabled. Valid values are `Enabled` or `Disabled`. Default is `Enabled`.
-- **WorkBoards**: Specifies whether work boards are enabled or disabled. Valid values are `Enabled` or `Disabled`. Default is `Enabled`.
-- **BuildPipelines**: Specifies whether build pipelines are enabled or disabled. Valid values are `Enabled` or `Disabled`. Default is `Enabled`.
-- **TestPlans**: Specifies whether test plans are enabled or disabled. Valid values are `Enabled` or `Disabled`. Default is `Enabled`.
-- **AzureArtifact**: Specifies whether Azure artifacts are enabled or disabled. Valid values are `Enabled` or `Disabled`. Default is `Enabled`.
-- **Ensure**: Specifies whether the project services configuration should be applied. Defaults to 'Present'.
-
-## Additional Information
-
-This resource is used to manage Azure DevOps project services using Desired State Configuration (DSC). It allows you to define the properties of an Azure DevOps project and ensures that the services are configured according to those properties.
+The AzDoProjectServices class is a DSC resource that allows you to manage the services associated with an Azure DevOps project. It provides properties to enable or disable various services such as Git repositories, work boards, build pipelines, test plans, and Azure artifacts.
 
 ## Examples
 
-### Example 1: Sample Configuration using AzDoProjectServices Resource
+### Example 1
 
-```PowerShell
-Configuration ExampleConfig {
-    Import-DscResource -ModuleName 'AzDevOpsDsc'
+This example shows how to add Project Services
+
+```powershell
+Configuration Example
+{
+
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
 
     Node localhost {
-        AzDoProjectServices ProjectServices {
+        AzDoProjectServices 'AddProjectServices' {
             Ensure             = 'Present'
             ProjectName        = 'SampleProject'
             GitRepositories    = 'Enabled'
@@ -51,63 +39,37 @@ Configuration ExampleConfig {
         }
     }
 }
-
-ExampleConfig
-Start-DscConfiguration -Path ./ExampleConfig -Wait -Verbose
 ```
 
-### Example 2: Sample Configuration using Invoke-DSCResource
+### Example 2
 
-```PowerShell
-# Return the current configuration for AzDoProjectServices
-# Ensure is not required
-$properties = @{
-    ProjectName      = 'SampleProject'
-    GitRepositories  = 'Enabled'
-    WorkBoards       = 'Enabled'
-    BuildPipelines   = 'Enabled'
-    TestPlans        = 'Enabled'
-    AzureArtifact    = 'Enabled'
+This example shows how to add Project Services
+
+```powershell
+Configuration Example
+{
+
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    Node localhost {
+        AzDoProjectServices 'AddProjectServices' {
+            Ensure             = 'Present'
+            ProjectName        = 'SampleProject'
+            GitRepositories    = 'Enabled'
+            WorkBoards         = 'Disabled'
+            BuildPipelines     = 'Disabled'
+            TestPlans          = 'Disabled'
+            AzureArtifact      = 'Disabled'
+        }
+    }
 }
-
-Invoke-DSCResource -Name 'AzDoProjectServices' -Method Get -Property $properties -ModuleName 'AzureDevOpsDscNative'
 ```
 
-### Example 3: Sample Configuration using Dsc.PipelineRunner
+### Example 3
 
-```YAML
-parameters: {}
+This example shows how to remove a Project Services.
 
-variables: {
-   "PlaceHolder2": "PlaceHolder"  
-}
-
-resources:
-- name: Sample Project Services
-  type: AzureDevOpsDscNative/AzDoProjectServices
-  properties:
-    ProjectName: SampleProject
-    GitRepositories: Enabled
-    WorkBoards: Enabled
-    BuildPipelines: Enabled
-    TestPlans: Enabled
-    AzureArtifact: Enabled
+```powershell
 ```
 
-LCM Initialization:
-
-```PowerShell
-
-$params = @{
-    AzureDevopsOrganizationName = "SampleAzDoOrgName"
-    ConfigurationDirectory      = "C:\Datum\DSCOutput\"
-    ConfigurationUrl            = 'https://configuration-path'
-    JITToken                    = 'SampleJITToken'
-    Mode                        = 'Set'
-    AuthenticationType          = 'ManagedIdentity'
-    ReportPath                  = 'C:\Datum\DSCOutput\Reports'
-}
-
-Invoke-DscPipelineRunner @params
-```
 

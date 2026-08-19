@@ -1,108 +1,82 @@
-# DSC AzDoAuditStream Resource
+## Parameters
 
-## Syntax
+| Parameter | Attribute | DataType | Description | Allowed Values |
+| --- | --- | --- | --- | --- |
+| **StreamName** | Key | System.String | | |
+| **ConsumerInputs** | Required | System.Collections.Hashtable | | |
+| **ConsumerType** | Required | System.String | | `AzureMonitorLogs`, `Splunk`, `AzureEventGrid`, `AzureEventHub` |
+| **Enabled** | Write | System.Boolean | | |
+| **Ensure** | Write | Ensure | | `Present`, `Absent` |
+| **LookupResult** | Read | System.Collections.Hashtable | | |
 
-```PowerShell
-AzDoAuditStream [string] #ResourceName
-{
-    StreamName     = [String]$StreamName
-    ConsumerType   = [String] {'AzureMonitorLogs', 'Splunk', 'AzureEventGrid', 'AzureEventHub'}
-    ConsumerInputs = [HashTable]$ConsumerInputs
-    [ Enabled      = [Boolean]$Enabled ]
-    [ Ensure       = [String] {'Present', 'Absent'} ]
-}
-```
+## Description
 
-## Properties
 
-### Common Properties
-
-- **StreamName**: The name of the audit stream. This property is mandatory and serves as the key property for the resource.
-- **ConsumerType**: The type of audit log consumer. Valid values are `AzureMonitorLogs`, `Splunk`, `AzureEventGrid`, and `AzureEventHub`.
-- **ConsumerInputs**: A hashtable of configuration inputs specific to the consumer type.
-- **Enabled**: Whether the audit stream is active. Defaults to `$true`.
-- **Ensure**: Specifies whether the audit stream should exist. Valid values are `Present` and `Absent`.
-
-## Additional Information
-
-This resource manages audit streams that forward Azure DevOps audit events to external SIEM or monitoring systems. Audit streams help organizations meet compliance and security monitoring requirements.
 
 ## Examples
 
-## Example 1: Sample Configuration using AzDoAuditStream Resource
+### Example 1
 
-``` PowerShell
-Configuration ExampleConfig {
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
 
-    Node localhost {
-        AzDoAuditStream AddAuditStream {
-            Ensure         = 'Present'
-            StreamName     = 'MyEventHubAuditStream'
-            ConsumerType   = 'AzureEventHub'
-            ConsumerInputs = @{
-                connectionString = 'Endpoint=sb://my-eventhub.servicebus.windows.net/;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=xxxx'
-                eventHubName     = 'azdo-audit-logs'
-            }
-            Enabled        = $true
+```powershell
+configuration Add_AzDoAuditStream
+{
+    Import-DscResource -ModuleName AzureDevOpsDscNative
+
+    AzDoAuditStream 'AddAuditStream'
+    {
+        StreamName     = 'MySlackAuditStream'
+        ConsumerType   = 'Slack'
+        ConsumerInputs = @{
+            webhookUrl = 'https://hooks.slack.com/services/T000/B000/XXXX'
+            channelId  = '#audit'
         }
+        Enabled        = $true
+        Ensure         = 'Present'
     }
 }
-
-Start-DscConfiguration -Path ./ExampleConfig -Wait -Verbose
 ```
 
-## Example 2: Sample Configuration using Invoke-DSCResource
+### Example 2
 
-``` PowerShell
-# Return the current configuration for AzDoAuditStream
-$properties = @{
-    StreamName     = 'MyEventHubAuditStream'
-    ConsumerType   = 'AzureEventHub'
-    ConsumerInputs = @{
-        connectionString = 'Endpoint=sb://my-eventhub.servicebus.windows.net/;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=xxxx'
-        eventHubName     = 'azdo-audit-logs'
+
+```powershell
+configuration Update_AzDoAuditStream
+{
+    Import-DscResource -ModuleName AzureDevOpsDscNative
+
+    AzDoAuditStream 'UpdateAuditStream'
+    {
+        StreamName     = 'MySlackAuditStream'
+        ConsumerType   = 'Slack'
+        ConsumerInputs = @{
+            webhookUrl = 'https://hooks.slack.com/services/T000/B000/YYYY'
+            channelId  = '#audit-updated'
+        }
+        Enabled        = $true
+        Ensure         = 'Present'
     }
 }
-
-Invoke-DscResource -Name 'AzDoAuditStream' -Method Get -Property $properties -ModuleName 'AzureDevOpsDscNative'
 ```
 
-## Example 3: Sample Configuration using Dsc.PipelineRunner
+### Example 3
 
-``` YAML
-parameters: {}
 
-variables: {
-  StreamName: MyEventHubAuditStream
+```powershell
+configuration Remove_AzDoAuditStream
+{
+    Import-DscResource -ModuleName AzureDevOpsDscNative
+
+    AzDoAuditStream 'RemoveAuditStream'
+    {
+        StreamName     = 'MySlackAuditStream'
+        ConsumerType   = 'Slack'
+        ConsumerInputs = @{
+            webhookUrl = 'https://hooks.slack.com/services/T000/B000/XXXX'
+        }
+        Ensure         = 'Absent'
+    }
 }
-
-resources:
-- name: Azure Event Hub Audit Stream
-  type: AzureDevOpsDscNative/AzDoAuditStream
-  properties:
-    StreamName: $StreamName
-    ConsumerType: AzureEventHub
-    ConsumerInputs:
-      connectionString: 'Endpoint=sb://my-eventhub.servicebus.windows.net/;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=xxxx'
-      eventHubName: azdo-audit-logs
-    Enabled: true
-    Ensure: Present
 ```
 
-LCM Initialization:
 
-``` PowerShell
-
-$params = @{
-    AzureDevopsOrganizationName = "SampleAzDoOrgName"
-    ConfigurationDirectory      = "C:\Datum\DSCOutput\"
-    ConfigurationUrl            = 'https://configuration-path'
-    JITToken                    = 'SampleJITToken'
-    Mode                        = 'Set'
-    AuthenticationType          = 'ManagedIdentity'
-    ReportPath                  = 'C:\Datum\DSCOutput\Reports'
-}
-
-Invoke-DscPipelineRunner @params
-```

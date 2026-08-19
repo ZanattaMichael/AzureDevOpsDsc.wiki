@@ -1,155 +1,91 @@
-# DSC AzDoAgentPoolPermission Resource
+## Parameters
 
-## Syntax
+| Parameter | Attribute | DataType | Description | Allowed Values |
+| --- | --- | --- | --- | --- |
+| **PoolName** | Key | System.String | | |
+| **GroupName** | Required | System.String | | |
+| **Ensure** | Write | Ensure | | `Present`, `Absent` |
+| **isInherited** | Write | System.Boolean | | |
+| **Permissions** | Write | System.Collections.Hashtable[] | | |
+| **LookupResult** | Read | System.Collections.Hashtable | | |
 
-```PowerShell
-AzDoAgentPoolPermission [string] #ResourceName
-{
-    PoolName      = [String]$PoolName
-    GroupName     = [String]$GroupName
-    [ isInherited = [Boolean]$isInherited ]
-    [ Permissions = [HashTable[]]$Permissions ]
-    [ Ensure      = [String] {'Present', 'Absent'} ]
-}
-```
+## Description
 
-## Permissions Syntax
 
-``` PowerShell
-AzDoAgentPoolPermission/Permissions
-{
-    Identity   = [String]$Identity # Syntax
-    #   SYNTAX:     '[ProjectName | OrganizationName]\ServicePrincipalName, UserPrincipalName, UserDisplayName, GroupDisplayName'
-    #   EXAMPLE:    '[TestProject]\UserName@email.com'
-    #   EXAMPLE:    '[SampleOrganizationName]\Project Collection Administrators'
-    Permission = [Hashtable]$Permissions # See 'Permission List'
-}
-```
-
-## Permission Usage
-
-``` PowerShell
-AzDoAgentPoolPermission/Permissions/Permission
-{
-    PermissionName|PermissionDisplayName = [String]$Name { 'Allow, Deny' }
-}
-```
-
-## Permission List
-
-> Either 'Name' or 'DisplayName' can be used, but we Strongly Recommend that you use 'Name' in your configuration.
-
-| Name | DisplayName | Values | Note |
-| ---- | ----------- | ------ | ---- |
-| Use | Use | [ allow, deny ] | |
-| Manage | Manage | [ allow, deny ] | Not recommended. |
-| Create | Create | [ allow, deny ] | |
-| ViewAuthorization | View Authorization | [ allow, deny ] | |
-| ManagePermissions | Manage Permissions | [ allow, deny ] | Not recommended. |
-
-## Properties
-
-### Common Properties
-
-- **PoolName**: The name of the agent pool. This property is mandatory and serves as the key property for the resource.
-- **GroupName**: The name of the group to grant permissions to. This is a key property. Use the format `[ProjectName]\GroupName` or `[TEAM FOUNDATION]\GroupName` for organization-level groups.
-- **isInherited**: Whether permissions are inherited. Defaults to `$true`.
-- **Permissions**: A HashTable that specifies the permissions to be set. Refer to: 'Permissions Syntax'.
-- **Ensure**: Specifies whether the permissions should exist. Valid values are `Present` and `Absent`.
-
-## Additional Information
-
-This resource manages security permissions on Azure DevOps agent pools, controlling which groups or users can use or administer the pool.
 
 ## Examples
 
-## Example 1: Sample Configuration using AzDoAgentPoolPermission Resource
+### Example 1
 
-``` PowerShell
-Configuration ExampleConfig {
+This example shows how to grant permissions on an agent pool.
+
+```powershell
+Configuration Example
+{
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
 
-    Node localhost {
-        AzDoAgentPoolPermission AddAgentPoolPermission {
+    node localhost
+    {
+        AzDoAgentPoolPermission 'AddAgentPoolPermission'
+        {
             Ensure      = 'Present'
             PoolName    = 'MyPool'
-            GroupName   = '[MyProject]\Contributors'
+            GroupName   = 'MyGroup'
             isInherited = $true
             Permissions = @(
-                @{
-                    Identity   = '[MyProject]\Contributors'
-                    Permission = @{
-                        'Use' = 'Allow'
-                    }
-                }
+                @{ Permission = 'Use'; Access = 'Allow' }
             )
         }
     }
 }
-
-Start-DscConfiguration -Path ./ExampleConfig -Wait -Verbose
 ```
 
-## Example 2: Sample Configuration using Invoke-DSCResource
+### Example 2
 
-``` PowerShell
-# Return the current configuration for AzDoAgentPoolPermission
-$properties = @{
-    PoolName    = 'MyPool'
-    GroupName   = '[MyProject]\Contributors'
-    isInherited = $true
-    Permissions = @(
-        @{
-            Identity   = '[MyProject]\Contributors'
-            Permission = @{
-                'Use' = 'Allow'
-            }
+This example shows how to update permissions on an agent pool.
+
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoAgentPoolPermission 'UpdateAgentPoolPermission'
+        {
+            Ensure      = 'Present'
+            PoolName    = 'MyPool'
+            GroupName   = 'MyGroup'
+            isInherited = $false
+            Permissions = @(
+                @{ Permission = 'Use';          Access = 'Allow' }
+                @{ Permission = 'Administer';   Access = 'Deny' }
+            )
         }
-    )
+    }
 }
-
-Invoke-DscResource -Name 'AzDoAgentPoolPermission' -Method Get -Property $properties -ModuleName 'AzureDevOpsDscNative'
 ```
 
-## Example 3: Sample Configuration using Dsc.PipelineRunner
+### Example 3
 
-``` YAML
-parameters: {}
+This example shows how to remove permissions on an agent pool.
 
-variables: {
-  ProjectName: MyProject,
-  PoolName: MyPool
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoAgentPoolPermission 'RemoveAgentPoolPermission'
+        {
+            Ensure      = 'Absent'
+            PoolName    = 'MyPool'
+            GroupName   = 'MyGroup'
+            isInherited = $true
+        }
+    }
 }
-
-resources:
-- name: Agent Pool Contributors Permission
-  type: AzureDevOpsDscNative/AzDoAgentPoolPermission
-  dependsOn:
-    - AzureDevOpsDscNative/AzDoAgentPool/MyPool
-  properties:
-    PoolName: $PoolName
-    GroupName: '[$ProjectName]\Contributors'
-    isInherited: true
-    Permissions:
-      - Identity: '[$ProjectName]\Contributors'
-        Permission:
-          Use: Allow
-    Ensure: Present
 ```
 
-LCM Initialization:
 
-``` PowerShell
-
-$params = @{
-    AzureDevopsOrganizationName = "SampleAzDoOrgName"
-    ConfigurationDirectory      = "C:\Datum\DSCOutput\"
-    ConfigurationUrl            = 'https://configuration-path'
-    JITToken                    = 'SampleJITToken'
-    Mode                        = 'Set'
-    AuthenticationType          = 'ManagedIdentity'
-    ReportPath                  = 'C:\Datum\DSCOutput\Reports'
-}
-
-Invoke-DscPipelineRunner @params
-```

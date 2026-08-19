@@ -1,98 +1,81 @@
-# DSC AzDoExtension Resource
+## Parameters
 
-## Syntax
+| Parameter | Attribute | DataType | Description | Allowed Values |
+| --- | --- | --- | --- | --- |
+| **PublisherId** | Key | System.String | | |
+| **ExtensionId** | Required | System.String | | |
+| **Ensure** | Write | Ensure | | `Present`, `Absent` |
+| **DisplayName** | Read | System.String | | |
+| **LookupResult** | Read | System.Collections.Hashtable | | |
+| **Version** | Read | System.String | | |
 
-```PowerShell
-AzDoExtension [string] #ResourceName
-{
-    PublisherId   = [String]$PublisherId
-    ExtensionId   = [String]$ExtensionId
-    [ Ensure      = [String] {'Present', 'Absent'} ]
-}
-```
+## Description
 
-## Properties
 
-### Common Properties
-
-- **PublisherId**: The publisher ID of the extension in the Visual Studio Marketplace. This property is mandatory and serves as a key property for the resource.
-- **ExtensionId**: The extension ID in the Visual Studio Marketplace. This is a key property.
-- **Ensure**: Specifies whether the extension should be installed. Valid values are `Present` and `Absent`.
-
-> **Note:** The `Version` and `DisplayName` properties are read-only and are populated from the installed extension metadata.
-
-## Additional Information
-
-This resource manages the installation of extensions from the Visual Studio Marketplace in an Azure DevOps organization. To find the `PublisherId` and `ExtensionId` for an extension, look at its URL in the Marketplace: `https://marketplace.visualstudio.com/items?itemName={PublisherId}.{ExtensionId}`
 
 ## Examples
 
-## Example 1: Sample Configuration using AzDoExtension Resource
+### Example 1
 
-``` PowerShell
-Configuration ExampleConfig {
+This example shows how to install an extension in an Azure DevOps organization.
+
+```powershell
+Configuration Example
+{
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
 
-    Node localhost {
-        AzDoExtension InstallExtension {
+    node localhost
+    {
+        AzDoExtension 'AddAzDoExtension'
+        {
             Ensure      = 'Present'
             PublisherId = 'ms'
             ExtensionId = 'vss-services-github'
         }
     }
 }
-
-Start-DscConfiguration -Path ./ExampleConfig -Wait -Verbose
 ```
 
-## Example 2: Sample Configuration using Invoke-DSCResource
+### Example 2
 
-``` PowerShell
-# Return the current configuration for AzDoExtension
-$properties = @{
-    PublisherId = 'ms'
-    ExtensionId = 'vss-services-github'
+This example shows how to install a different extension in an Azure DevOps organization.
+
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoExtension 'UpdateAzDoExtension'
+        {
+            Ensure      = 'Present'
+            PublisherId = 'ms-devlabs'
+            ExtensionId = 'workitemsearch'
+        }
+    }
 }
-
-Invoke-DscResource -Name 'AzDoExtension' -Method Get -Property $properties -ModuleName 'AzureDevOpsDscNative'
 ```
 
-## Example 3: Sample Configuration using Dsc.PipelineRunner
+### Example 3
 
-``` YAML
-parameters: {}
+This example shows how to uninstall an extension from an Azure DevOps organization.
 
-variables: {}
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
 
-resources:
-- name: GitHub Services Extension
-  type: AzureDevOpsDscNative/AzDoExtension
-  properties:
-    PublisherId: ms
-    ExtensionId: vss-services-github
-    Ensure: Present
-
-- name: Work Item Search Extension
-  type: AzureDevOpsDscNative/AzDoExtension
-  properties:
-    PublisherId: ms-devlabs
-    ExtensionId: workitemsearch
-    Ensure: Present
-```
-
-LCM Initialization:
-
-``` PowerShell
-
-$params = @{
-    AzureDevopsOrganizationName = "SampleAzDoOrgName"
-    ConfigurationDirectory      = "C:\Datum\DSCOutput\"
-    ConfigurationUrl            = 'https://configuration-path'
-    JITToken                    = 'SampleJITToken'
-    Mode                        = 'Set'
-    AuthenticationType          = 'ManagedIdentity'
-    ReportPath                  = 'C:\Datum\DSCOutput\Reports'
+    node localhost
+    {
+        AzDoExtension 'RemoveAzDoExtension'
+        {
+            Ensure      = 'Absent'
+            PublisherId = 'ms'
+            ExtensionId = 'vss-services-github'
+        }
+    }
 }
-
-Invoke-DscPipelineRunner @params
 ```
+
+

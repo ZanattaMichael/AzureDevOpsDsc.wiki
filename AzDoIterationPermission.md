@@ -1,150 +1,111 @@
-# DSC AzDoIterationPermission Resource
+## Parameters
 
-## Syntax
+| Parameter | Attribute | DataType | Description | Allowed Values |
+| --- | --- | --- | --- | --- |
+| **ProjectName** | Key | System.String | Specifies the name of the Azure DevOps project. This is a mandatory key property. | |
+| **Ensure** | Write | Ensure | | `Present`, `Absent` |
+| **isInherited** | Write | System.Boolean | Indicates whether the permissions are inherited. Defaults to `$true`. | |
+| **IterationPath** | Write | System.String | Specifies the path of the iteration for which permissions are being managed. Defaults to `$null`. | |
+| **Permissions** | Write | System.Collections.Hashtable[] | Specifies a hashtable array of permissions to be applied to the iteration. | |
+| **LookupResult** | Read | System.Collections.Hashtable | | |
 
-```PowerShell
-AzDoIterationPermission [string] #ResourceName
-{
-    ProjectName    = [String]$ProjectName
-    IterationPath  = [String]$IterationPath
-    [ isInherited  = [Boolean]$isInherited ]
-    [ Permissions  = [HashTable[]]$Permissions ]
-    [ Ensure       = [String] {'Present', 'Absent'} ]
-}
-```
+## Description
 
-The `IterationPath` property is optional. If it is not provided, the permissions will be applied at the project-level iterations node.
-
-## Properties
-
-### Common Properties
-
-- **ProjectName**: The name of the Azure DevOps project. This property is mandatory and serves as a key property for the resource.
-- **IterationPath**: The iteration path to set permissions on (e.g., `\MyProject\Sprint 1`). If omitted, permissions apply at the root iteration level.
-- **isInherited**: Whether permissions are inherited. Defaults to `$true`.
-- **Permissions**: An array of permission hashtables specifying the permissions to set.
-- **Ensure**: Specifies whether the permissions should exist. Valid values are `Present` and `Absent`.
-
-### Permissions Syntax
-
-``` PowerShell
-AzDoIterationPermission/Permissions
-{
-    Identity   = [String]$Identity
-    #   SYNTAX:     '[ProjectName | OrganizationName]\GroupDisplayName'
-    #   EXAMPLE:    '[MyProject]\My Team'
-    Permission = [Hashtable]$Permissions
-}
-```
-
-### Permission List
-
-| Name | DisplayName | Values |
-| ---- | ----------- | ------ |
-| GENERIC_READ | View this node | [ allow, deny ] |
-| GENERIC_WRITE | Edit this node | [ allow, deny ] |
-| CREATE_CHILDREN | Create child nodes | [ allow, deny ] |
-| DELETE | Delete this node | [ allow, deny ] |
-| WORK_ITEM_READ | View work items in this node | [ allow, deny ] |
-| WORK_ITEM_WRITE | Edit work items in this node | [ allow, deny ] |
-| MANAGE_TEST_PLANS | Manage test plans | [ allow, deny ] |
-| MANAGE_TEST_SUITES | Manage test suites | [ allow, deny ] |
-
-## Additional Information
-
-This resource allows you to manage Azure DevOps iteration path permissions using Desired State Configuration (DSC). It controls which users or groups can view, edit, or manage work items within specific iteration paths.
+The `AzDoIterationPermission` class is a DSC resource that allows you to manage permissions for iterations in Azure DevOps projects.
+It inherits from the `AzDevOpsDscResourceBase` class and provides properties and methods to configure and retrieve the state of iteration permissions.
 
 ## Examples
 
-## Example 1: Sample Configuration using AzDoIterationPermission Resource
+### Example 1
 
-``` PowerShell
-Configuration ExampleConfig {
+This example shows how to add the Iteration permissions.
+
+```powershell
+Configuration Example
+{
+
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
 
-    Node localhost {
-        AzDoIterationPermission AddIterationPermission {
-            Ensure        = 'Present'
-            ProjectName   = 'MyProject'
-            IterationPath = '\MyProject\Sprint 1'
-            isInherited   = $false
-            Permissions   = @(
+    node localhost
+    {
+        AzDoPermission 'AddAzDoIterationPermission'
+        {
+            Ensure               = 'Present'
+            ProjectName          = 'Test Project'
+            IterationPath        = '\Test Iteration\Sub Iteration'
+            isInherited          = $false
+            Permissions          = @(
                 @{
-                    Identity   = '[MyProject]\My Team'
+                    Identity   = '[Test Project]\Test Team'
                     Permission = @{
                         'WORK_ITEM_READ'  = 'Allow'
-                        'WORK_ITEM_WRITE' = 'Allow'
+                        'GENERIC_WRITE'   = 'Allow'
                     }
                 }
             )
         }
     }
 }
-
-Start-DscConfiguration -Path ./ExampleConfig -Wait -Verbose
 ```
 
-## Example 2: Sample Configuration using Invoke-DSCResource
+### Example 2
 
-``` PowerShell
-# Return the current configuration for AzDoIterationPermission
-$properties = @{
-    ProjectName   = 'MyProject'
-    IterationPath = '\MyProject\Sprint 1'
-    isInherited   = $false
-    Permissions   = @(
-        @{
-            Identity   = '[MyProject]\My Team'
-            Permission = @{
-                'WORK_ITEM_READ'  = 'Allow'
-                'WORK_ITEM_WRITE' = 'Allow'
-            }
+This example shows how to update Iteration permissions.
+
+```powershell
+Configuration Example
+{
+
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoIterationPermission 'UpdateAzDoIterationPermission'
+        {
+            Ensure               = 'Present'
+            ProjectName          = 'Test Project'
+            IterationPath        = '\Test Iteration\Sub Iteration'
+            isInherited          = $false
+            Permissions          = @(
+                @{
+                    Identity   = '[Test Project]\Test Team'
+                    Permission = @{
+                        'WORK_ITEM_READ'  = 'Allow'
+                        'GENERIC_WRITE'   = 'Allow'
+                    }
+                }
+            )
         }
-    )
+    }
 }
-
-Invoke-DscResource -Name 'AzDoIterationPermission' -Method Get -Property $properties -ModuleName 'AzureDevOpsDscNative'
 ```
 
-## Example 3: Sample Configuration using Dsc.PipelineRunner
+### Example 3
 
-``` YAML
-parameters: {}
+This example shows how to remove Iteration permissions.
 
-variables: {
-  ProjectName: MyProject
+```powershell
+Configuration Example
+{
+
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoIterationPermission 'DeleteIterationPathPermission'
+        {
+            Ensure               = 'Present'
+            ProjectName          = 'Test Project'
+            IterationPath             = '\Test Iteration\Sub Iteration'
+            isInherited          = $false
+            # Note: Permissions can be empty to remove all permissions
+            # Ensure = 'Absent' is not required.
+            # Please note that by setting isInherited to $true, the permissions will be inherited from the parent Iteration path.
+            # If you want to remove all permissions, you can set isInherited to $false and provide an empty Permissions array.
+            Permissions          = @()
+        }
+    }
 }
-
-resources:
-- name: Sprint 1 Team Permissions
-  type: AzureDevOpsDscNative/AzDoIterationPermission
-  dependsOn:
-    - AzureDevOpsDscNative/AzDoIterationNodes/MyProject
-  properties:
-    ProjectName: $ProjectName
-    IterationPath: '\$ProjectName\Sprint 1'
-    isInherited: false
-    Permissions:
-      - Identity: '[$ProjectName]\My Team'
-        Permission:
-          WORK_ITEM_READ: Allow
-          WORK_ITEM_WRITE: Allow
-    Ensure: Present
 ```
 
-LCM Initialization:
 
-``` PowerShell
-
-$params = @{
-    AzureDevopsOrganizationName = "SampleAzDoOrgName"
-    ConfigurationDirectory      = "C:\Datum\DSCOutput\"
-    ConfigurationUrl            = 'https://configuration-path'
-    JITToken                    = 'SampleJITToken'
-    Mode                        = 'Set'
-    AuthenticationType          = 'ManagedIdentity'
-    ReportPath                  = 'C:\Datum\DSCOutput\Reports'
-}
-
-Invoke-DscPipelineRunner @params
-```

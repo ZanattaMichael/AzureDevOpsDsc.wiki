@@ -1,38 +1,31 @@
-# DSC AzDoAreaNodes Resource
+## Parameters
 
-## Syntax
+| Parameter | Attribute | DataType | Description | Allowed Values |
+| --- | --- | --- | --- | --- |
+| **ProjectName** | Key | System.String | Specifies the name of the Azure DevOps project. This parameter is mandatory and serves as the key identifier for the resource. | |
+| **AreaPaths** | Write | System.String[] | Specifies an array of area paths to be managed within the Azure DevOps project. | |
+| **Ensure** | Write | Ensure | | `Present`, `Absent` |
+| **LookupResult** | Read | System.Collections.Hashtable | | |
 
-```PowerShell
-AzDoAreaNodes [string] #ResourceName
-{
-    ProjectName  = [String]$ProjectName
-    [ AreaPaths  = [String[]]$AreaPaths ]
-    [ Ensure     = [String] {'Present', 'Absent'} ]
-}
-```
+## Description
 
-## Properties
-
-### Common Properties
-
-- **ProjectName**: The name of the Azure DevOps project. This property is mandatory and serves as the key property for the resource.
-- **AreaPaths**: An array of area path strings to create or maintain. Paths should use backslash separators relative to the project root (e.g., `MyProject\Team Alpha\Frontend`).
-- **Ensure**: Specifies whether the area nodes should exist. Valid values are `Present` and `Absent`.
-
-## Additional Information
-
-This resource manages the area path hierarchy within an Azure DevOps project. Area paths are used to organize work items and can be assigned to teams to define their scope of work.
+The `AzDoAreaNodes` class is a DSC resource that inherits from the `AzDevOpsDscResourceBase` class. It manages area paths within a specified Azure DevOps project.
 
 ## Examples
 
-## Example 1: Sample Configuration using AzDoAreaNodes Resource
+### Example 1
 
-``` PowerShell
-Configuration ExampleConfig {
+This example shows how to ensure that Azure DevOps area nodes exist in a project.
+
+```powershell
+Configuration Example
+{
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
 
-    Node localhost {
-        AzDoAreaNodes AddAzDoAreaNodes {
+    node localhost
+    {
+        AzDoAreaNodes 'AddAzDoAreaNodes'
+        {
             Ensure      = 'Present'
             ProjectName = 'MyProject'
             AreaPaths   = @(
@@ -43,62 +36,53 @@ Configuration ExampleConfig {
         }
     }
 }
-
-Start-DscConfiguration -Path ./ExampleConfig -Wait -Verbose
 ```
 
-## Example 2: Sample Configuration using Invoke-DSCResource
+### Example 2
 
-``` PowerShell
-# Return the current configuration for AzDoAreaNodes
-$properties = @{
-    ProjectName = 'MyProject'
-    AreaPaths   = @(
-        'MyProject\Team Alpha'
-        'MyProject\Team Alpha\Frontend'
-        'MyProject\Team Beta'
-    )
+This example shows how to update the area nodes in an Azure DevOps project.
+
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoAreaNodes 'UpdateAzDoAreaNodes'
+        {
+            Ensure      = 'Present'
+            ProjectName = 'MyProject'
+            AreaPaths   = @(
+                'MyProject\Team Alpha'
+                'MyProject\Team Alpha\Frontend'
+                'MyProject\Team Alpha\Backend'
+                'MyProject\Team Beta'
+                'MyProject\Team Beta\QA'
+            )
+        }
+    }
 }
-
-Invoke-DscResource -Name 'AzDoAreaNodes' -Method Get -Property $properties -ModuleName 'AzureDevOpsDscNative'
 ```
 
-## Example 3: Sample Configuration using Dsc.PipelineRunner
+### Example 3
 
-``` YAML
-parameters: {}
+This example shows how to remove area nodes from an Azure DevOps project.
 
-variables: {
-  ProjectName: MyProject
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoAreaNodes 'RemoveAzDoAreaNodes'
+        {
+            Ensure      = 'Absent'
+            ProjectName = 'MyProject'
+        }
+    }
 }
-
-resources:
-- name: MyProject Area Nodes
-  type: AzureDevOpsDscNative/AzDoAreaNodes
-  dependsOn:
-    - AzureDevOpsDscNative/AzDoProject/MyProject
-  properties:
-    ProjectName: $ProjectName
-    AreaPaths:
-      - '$ProjectName\Team Alpha'
-      - '$ProjectName\Team Alpha\Frontend'
-      - '$ProjectName\Team Beta'
-    Ensure: Present
 ```
 
-LCM Initialization:
 
-``` PowerShell
-
-$params = @{
-    AzureDevopsOrganizationName = "SampleAzDoOrgName"
-    ConfigurationDirectory      = "C:\Datum\DSCOutput\"
-    ConfigurationUrl            = 'https://configuration-path'
-    JITToken                    = 'SampleJITToken'
-    Mode                        = 'Set'
-    AuthenticationType          = 'ManagedIdentity'
-    ReportPath                  = 'C:\Datum\DSCOutput\Reports'
-}
-
-Invoke-DscPipelineRunner @params
-```

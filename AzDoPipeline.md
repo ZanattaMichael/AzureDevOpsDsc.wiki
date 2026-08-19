@@ -1,46 +1,36 @@
-# DSC AzDoPipeline Resource
+## Parameters
 
-## Syntax
+| Parameter | Attribute | DataType | Description | Allowed Values |
+| --- | --- | --- | --- | --- |
+| **ProjectName** | Key | System.String | The Azure DevOps project name. | |
+| **PipelineName** | Required | System.String | The name of the pipeline. | |
+| **RepositoryName** | Required | System.String | The Git repository that contains the YAML file. | |
+| **YamlPath** | Required | System.String | The path to the YAML pipeline definition file. | |
+| **DefaultBranch** | Write | System.String | The default branch for the pipeline. Default is 'main'. | |
+| **Ensure** | Write | Ensure | | `Present`, `Absent` |
+| **FolderPath** | Write | System.String | The folder path under which the pipeline is organised. Default is '\'. | |
+| **LookupResult** | Read | System.Collections.Hashtable | | |
 
-```PowerShell
-AzDoPipeline [string] #ResourceName
-{
-    ProjectName      = [String]$ProjectName
-    PipelineName     = [String]$PipelineName
-    RepositoryName   = [String]$RepositoryName
-    YamlPath         = [String]$YamlPath
-    [ FolderPath     = [String]$FolderPath ]
-    [ DefaultBranch  = [String]$DefaultBranch ]
-    [ Ensure         = [String] {'Present', 'Absent'} ]
-}
-```
+## Description
 
-## Properties
-
-### Common Properties
-
-- **ProjectName**: The name of the Azure DevOps project. This property is mandatory and serves as a key property for the resource.
-- **PipelineName**: The name of the pipeline. This is a key property.
-- **RepositoryName**: The name of the Git repository containing the YAML pipeline definition. This is a mandatory property.
-- **YamlPath**: The path to the YAML pipeline file within the repository (e.g., `.azurepipelines/build.yml`). This is a mandatory property.
-- **FolderPath**: The folder path within Azure DevOps Pipelines to organise the pipeline (e.g., `\Build`). Defaults to `\`.
-- **DefaultBranch**: The default branch for the pipeline. Defaults to `main`.
-- **Ensure**: Specifies whether the pipeline should exist. Valid values are `Present` and `Absent`.
-
-## Additional Information
-
-This resource manages YAML-based pipelines in Azure DevOps. It creates or removes pipeline definitions that reference YAML files stored in a Git repository.
+The AzDoPipeline class manages YAML pipeline definitions within an
+Azure DevOps project.
 
 ## Examples
 
-## Example 1: Sample Configuration using AzDoPipeline Resource
+### Example 1
 
-``` PowerShell
-Configuration ExampleConfig {
+This example shows how to create a pipeline in an Azure DevOps project.
+
+```powershell
+Configuration Example
+{
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
 
-    Node localhost {
-        AzDoPipeline AddPipeline {
+    node localhost
+    {
+        AzDoPipeline 'AddAzDoPipeline'
+        {
             Ensure         = 'Present'
             ProjectName    = 'MyProject'
             PipelineName   = 'MyBuildPipeline'
@@ -51,62 +41,54 @@ Configuration ExampleConfig {
         }
     }
 }
-
-Start-DscConfiguration -Path ./ExampleConfig -Wait -Verbose
 ```
 
-## Example 2: Sample Configuration using Invoke-DSCResource
+### Example 2
 
-``` PowerShell
-# Return the current configuration for AzDoPipeline
-$properties = @{
-    ProjectName    = 'MyProject'
-    PipelineName   = 'MyBuildPipeline'
-    RepositoryName = 'MyRepository'
-    YamlPath       = '.azurepipelines/build.yml'
+This example shows how to update a pipeline in an Azure DevOps project.
+
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoPipeline 'UpdateAzDoPipeline'
+        {
+            Ensure         = 'Present'
+            ProjectName    = 'MyProject'
+            PipelineName   = 'MyBuildPipeline'
+            RepositoryName = 'MyRepository'
+            YamlPath       = '.azurepipelines/build.yml'
+            FolderPath     = '\Build'
+            DefaultBranch  = 'develop'
+        }
+    }
 }
-
-Invoke-DscResource -Name 'AzDoPipeline' -Method Get -Property $properties -ModuleName 'AzureDevOpsDscNative'
 ```
 
-## Example 3: Sample Configuration using Dsc.PipelineRunner
+### Example 3
 
-``` YAML
-parameters: {}
+This example shows how to remove a pipeline from an Azure DevOps project.
 
-variables: {
-  ProjectName: MyProject,
-  RepositoryName: MyRepository
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoPipeline 'RemoveAzDoPipeline'
+        {
+            Ensure         = 'Absent'
+            ProjectName    = 'MyProject'
+            PipelineName   = 'MyBuildPipeline'
+            RepositoryName = 'MyRepository'
+            YamlPath       = '.azurepipelines/build.yml'
+        }
+    }
 }
-
-resources:
-- name: My Build Pipeline
-  type: AzureDevOpsDscNative/AzDoPipeline
-  dependsOn:
-    - AzureDevOpsDscNative/AzDoGitRepository/MyRepository
-  properties:
-    ProjectName: $ProjectName
-    PipelineName: MyBuildPipeline
-    RepositoryName: $RepositoryName
-    YamlPath: .azurepipelines/build.yml
-    FolderPath: '\'
-    DefaultBranch: main
-    Ensure: Present
 ```
 
-LCM Initialization:
 
-``` PowerShell
-
-$params = @{
-    AzureDevopsOrganizationName = "SampleAzDoOrgName"
-    ConfigurationDirectory      = "C:\Datum\DSCOutput\"
-    ConfigurationUrl            = 'https://configuration-path'
-    JITToken                    = 'SampleJITToken'
-    Mode                        = 'Set'
-    AuthenticationType          = 'ManagedIdentity'
-    ReportPath                  = 'C:\Datum\DSCOutput\Reports'
-}
-
-Invoke-DscPipelineRunner @params
-```

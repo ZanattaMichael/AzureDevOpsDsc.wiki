@@ -1,162 +1,94 @@
-# DSC AzDoEnvironmentPermission Resource
+## Parameters
 
-## Syntax
+| Parameter | Attribute | DataType | Description | Allowed Values |
+| --- | --- | --- | --- | --- |
+| **ProjectName** | Key | System.String | | |
+| **EnvironmentName** | Required | System.String | | |
+| **GroupName** | Required | System.String | | |
+| **Ensure** | Write | Ensure | | `Present`, `Absent` |
+| **isInherited** | Write | System.Boolean | | |
+| **Permissions** | Write | System.Collections.Hashtable[] | | |
+| **LookupResult** | Read | System.Collections.Hashtable | | |
 
-```PowerShell
-AzDoEnvironmentPermission [string] #ResourceName
-{
-    ProjectName     = [String]$ProjectName
-    EnvironmentName = [String]$EnvironmentName
-    GroupName       = [String]$GroupName
-    [ isInherited   = [Boolean]$isInherited ]
-    [ Permissions   = [HashTable[]]$Permissions ]
-    [ Ensure        = [String] {'Present', 'Absent'} ]
-}
-```
+## Description
 
-## Permissions Syntax
 
-``` PowerShell
-AzDoEnvironmentPermission/Permissions
-{
-    Identity   = [String]$Identity # Syntax
-    #   SYNTAX:     '[ProjectName | OrganizationName]\ServicePrincipalName, UserPrincipalName, UserDisplayName, GroupDisplayName'
-    #   EXAMPLE:    '[TestProject]\UserName@email.com'
-    #   EXAMPLE:    '[SampleOrganizationName]\Project Collection Administrators'
-    Permission = [Hashtable]$Permissions # See 'Permission List'
-}
-```
-
-## Permission Usage
-
-``` PowerShell
-AzDoEnvironmentPermission/Permissions/Permission
-{
-    PermissionName|PermissionDisplayName = [String]$Name { 'Allow, Deny' }
-}
-```
-
-## Permission List
-
-> Either 'Name' or 'DisplayName' can be used, but we Strongly Recommend that you use 'Name' in your configuration.
-
-| Name | DisplayName | Values | Note |
-| ---- | ----------- | ------ | ---- |
-| View | View environment | [ allow, deny ] | |
-| Manage | Manage environment | [ allow, deny ] | |
-| Use | Use environment in pipelines | [ allow, deny ] | |
-| Administer | Administer environment | [ allow, deny ] | Not recommended. |
-
-## Properties
-
-### Common Properties
-
-- **ProjectName**: The name of the Azure DevOps project. This property is mandatory and serves as a key property for the resource.
-- **EnvironmentName**: The name of the pipeline environment. This is a key property.
-- **GroupName**: The name of the group to grant permissions to. This is a key property. Use the format `[ProjectName]\GroupName`.
-- **isInherited**: Whether permissions are inherited. Defaults to `$true`.
-- **Permissions**: A HashTable that specifies the permissions to be set. Refer to: 'Permissions Syntax'.
-- **Ensure**: Specifies whether the permissions should exist. Valid values are `Present` and `Absent`.
-
-## Additional Information
-
-This resource manages security permissions on Azure DevOps pipeline environments, controlling which groups or users can view, use, or administer specific environments.
 
 ## Examples
 
-## Example 1: Sample Configuration using AzDoEnvironmentPermission Resource
+### Example 1
 
-``` PowerShell
-Configuration ExampleConfig {
+This example shows how to grant permissions on a pipeline environment in an Azure DevOps project.
+
+```powershell
+Configuration Example
+{
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
 
-    Node localhost {
-        AzDoEnvironmentPermission AddEnvironmentPermission {
+    node localhost
+    {
+        AzDoEnvironmentPermission 'AddAzDoEnvironmentPermission'
+        {
             Ensure          = 'Present'
             ProjectName     = 'MyProject'
             EnvironmentName = 'Production'
             GroupName       = '[MyProject]\Contributors'
             isInherited     = $true
             Permissions     = @(
-                @{
-                    Identity   = '[MyProject]\Contributors'
-                    Permission = @{
-                        'View' = 'Allow'
-                        'Use'  = 'Allow'
-                    }
-                }
+                @{ Permission = 'View'; Access = 'Allow' }
             )
         }
     }
 }
-
-Start-DscConfiguration -Path ./ExampleConfig -Wait -Verbose
 ```
 
-## Example 2: Sample Configuration using Invoke-DSCResource
+### Example 2
 
-``` PowerShell
-# Return the current configuration for AzDoEnvironmentPermission
-$properties = @{
-    ProjectName     = 'MyProject'
-    EnvironmentName = 'Production'
-    GroupName       = '[MyProject]\Contributors'
-    isInherited     = $true
-    Permissions     = @(
-        @{
-            Identity   = '[MyProject]\Contributors'
-            Permission = @{
-                'View' = 'Allow'
-                'Use'  = 'Allow'
-            }
+This example shows how to update permissions on a pipeline environment in an Azure DevOps project.
+
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoEnvironmentPermission 'UpdateAzDoEnvironmentPermission'
+        {
+            Ensure          = 'Present'
+            ProjectName     = 'MyProject'
+            EnvironmentName = 'Production'
+            GroupName       = '[MyProject]\Contributors'
+            isInherited     = $false
+            Permissions     = @(
+                @{ Permission = 'View'; Access = 'Allow' }
+                @{ Permission = 'Manage'; Access = 'Deny' }
+            )
         }
-    )
+    }
 }
-
-Invoke-DscResource -Name 'AzDoEnvironmentPermission' -Method Get -Property $properties -ModuleName 'AzureDevOpsDscNative'
 ```
 
-## Example 3: Sample Configuration using Dsc.PipelineRunner
+### Example 3
 
-``` YAML
-parameters: {}
+This example shows how to remove permissions on a pipeline environment in an Azure DevOps project.
 
-variables: {
-  ProjectName: MyProject,
-  EnvironmentName: Production
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoEnvironmentPermission 'RemoveAzDoEnvironmentPermission'
+        {
+            Ensure          = 'Absent'
+            ProjectName     = 'MyProject'
+            EnvironmentName = 'Production'
+            GroupName       = '[MyProject]\Contributors'
+        }
+    }
 }
-
-resources:
-- name: Production Environment Contributors Permission
-  type: AzureDevOpsDscNative/AzDoEnvironmentPermission
-  dependsOn:
-    - AzureDevOpsDscNative/AzDoPipelineEnvironment/Production
-  properties:
-    ProjectName: $ProjectName
-    EnvironmentName: $EnvironmentName
-    GroupName: '[$ProjectName]\Contributors'
-    isInherited: true
-    Permissions:
-      - Identity: '[$ProjectName]\Contributors'
-        Permission:
-          View: Allow
-          Use: Allow
-    Ensure: Present
 ```
 
-LCM Initialization:
 
-``` PowerShell
-
-$params = @{
-    AzureDevopsOrganizationName = "SampleAzDoOrgName"
-    ConfigurationDirectory      = "C:\Datum\DSCOutput\"
-    ConfigurationUrl            = 'https://configuration-path'
-    JITToken                    = 'SampleJITToken'
-    Mode                        = 'Set'
-    AuthenticationType          = 'ManagedIdentity'
-    ReportPath                  = 'C:\Datum\DSCOutput\Reports'
-}
-
-Invoke-DscPipelineRunner @params
-```

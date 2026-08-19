@@ -1,132 +1,86 @@
-# DSC AzDoArtifactFeedPermission Resource
+## Parameters
 
-## Syntax
+| Parameter | Attribute | DataType | Description | Allowed Values |
+| --- | --- | --- | --- | --- |
+| **ProjectName** | Key | System.String | | |
+| **FeedName** | Required | System.String | | |
+| **Ensure** | Write | Ensure | | `Present`, `Absent` |
+| **Permissions** | Write | System.Collections.Hashtable[] | | |
+| **LookupResult** | Read | System.Collections.Hashtable | | |
 
-```PowerShell
-AzDoArtifactFeedPermission [string] #ResourceName
-{
-    ProjectName         = [String]$ProjectName
-    FeedName            = [String]$FeedName
-    Permissions         = [HashTable[]]$Permissions
-    [ Ensure            = [String] {'Present', 'Absent'} ]
-}
-```
+## Description
 
-## Permissions Syntax
 
-``` PowerShell
-AzDoArtifactFeedPermission/Permissions
-{
-    identity = [String]$Identity # Syntax
-    #   SYNTAX:     '[ProjectName | OrganizationName]\ServicePrincipalName, UserPrincipalName, UserDisplayName, GroupDisplayName'
-    #   EXAMPLE:    '[TestProject]\UserName@email.com'
-    #   EXAMPLE:    '[SampleOrganizationName]\Project Collection Administrators'
-    role     = [String]$Role # See 'Permission List'
-}
-```
-
-## Permission List
-
-> Azure Artifacts Feed permissions use a role-based access control model. Assign one of the roles below to each identity.
-
-| Role | Description | Note |
-| ---- | ----------- | ---- |
-| Reader | Can list and download packages | |
-| Collaborator | Can list, download, and save packages from upstream sources | |
-| Contributor | Can push, list, and download packages | |
-| Administrator | Full control including managing feed settings and permissions | Not recommended. |
-
-## Properties
-
-### Common Properties
-
-- **ProjectName**: The name of the Azure DevOps project. This property is mandatory and serves as a key property for the resource.
-- **FeedName**: The name of the artifact feed. This is a key property.
-- **Permissions**: An array of permission hashtables specifying role-based access for identities. Refer to: 'Permissions Syntax'.
-- **Ensure**: Specifies whether the permissions should exist. Valid values are `Present` and `Absent`.
-
-## Additional Information
-
-This resource manages role-based permissions on Azure Artifacts feeds, controlling which users or groups can read, publish, or administer packages. Unlike other permission resources, Artifact Feed permissions use a role model (Reader, Contributor, Collaborator, Administrator) rather than individual permission bits.
 
 ## Examples
 
-## Example 1: Sample Configuration using AzDoArtifactFeedPermission Resource
+### Example 1
 
-``` PowerShell
-Configuration ExampleConfig {
+This example shows how to set role-based permissions on an Artifact feed.
+
+```powershell
+Configuration Example
+{
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
 
-    Node localhost {
-        AzDoArtifactFeedPermission AddArtifactFeedPermission {
+    node localhost
+    {
+        AzDoArtifactFeedPermission 'AddArtifactFeedPermission'
+        {
             Ensure      = 'Present'
             ProjectName = 'MyProject'
             FeedName    = 'MyFeed'
             Permissions = @(
-                @{ identity = '[MyProject]\Contributors'; role = 'Contributor' }
-                @{ identity = '[MyProject]\Readers';      role = 'Reader' }
+                @{ identity = 'vsid-of-group'; role = 'Reader' }
             )
         }
     }
 }
-
-Start-DscConfiguration -Path ./ExampleConfig -Wait -Verbose
 ```
 
-## Example 2: Sample Configuration using Invoke-DSCResource
+### Example 2
 
-``` PowerShell
-# Return the current configuration for AzDoArtifactFeedPermission
-$properties = @{
-    ProjectName = 'MyProject'
-    FeedName    = 'MyFeed'
-    Permissions = @(
-        @{ identity = '[MyProject]\Contributors'; role = 'Contributor' }
-    )
+This example shows how to update role-based permissions on an Artifact feed.
+
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoArtifactFeedPermission 'UpdateArtifactFeedPermission'
+        {
+            Ensure      = 'Present'
+            ProjectName = 'MyProject'
+            FeedName    = 'MyFeed'
+            Permissions = @(
+                @{ identity = 'vsid-of-group'; role = 'Contributor' }
+            )
+        }
+    }
 }
-
-Invoke-DscResource -Name 'AzDoArtifactFeedPermission' -Method Get -Property $properties -ModuleName 'AzureDevOpsDscNative'
 ```
 
-## Example 3: Sample Configuration using Dsc.PipelineRunner
+### Example 3
 
-``` YAML
-parameters: {}
+This example shows how to remove permissions from an Artifact feed.
 
-variables: {
-  ProjectName: MyProject,
-  FeedName: MyFeed
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoArtifactFeedPermission 'RemoveArtifactFeedPermission'
+        {
+            Ensure      = 'Absent'
+            ProjectName = 'MyProject'
+            FeedName    = 'MyFeed'
+        }
+    }
 }
-
-resources:
-- name: Artifact Feed Permissions
-  type: AzureDevOpsDscNative/AzDoArtifactFeedPermission
-  dependsOn:
-    - AzureDevOpsDscNative/AzDoArtifactFeed/MyFeed
-  properties:
-    ProjectName: $ProjectName
-    FeedName: $FeedName
-    Permissions:
-      - identity: '[$ProjectName]\Contributors'
-        role: Contributor
-      - identity: '[$ProjectName]\Readers'
-        role: Reader
-    Ensure: Present
 ```
 
-LCM Initialization:
 
-``` PowerShell
-
-$params = @{
-    AzureDevopsOrganizationName = "SampleAzDoOrgName"
-    ConfigurationDirectory      = "C:\Datum\DSCOutput\"
-    ConfigurationUrl            = 'https://configuration-path'
-    JITToken                    = 'SampleJITToken'
-    Mode                        = 'Set'
-    AuthenticationType          = 'ManagedIdentity'
-    ReportPath                  = 'C:\Datum\DSCOutput\Reports'
-}
-
-Invoke-DscPipelineRunner @params
-```

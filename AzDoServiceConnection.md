@@ -1,56 +1,44 @@
-# DSC AzDoServiceConnection Resource
+## Parameters
 
-## Syntax
+| Parameter | Attribute | DataType | Description | Allowed Values |
+| --- | --- | --- | --- | --- |
+| **ProjectName** | Key | System.String | | |
+| **ConnectionName** | Required | System.String | | |
+| **ConnectionType** | Required | System.String | | |
+| **AllowAllPipelines** | Write | System.Boolean | | |
+| **Authorization** | Write | System.Collections.Hashtable | | |
+| **Data** | Write | System.Collections.Hashtable | | |
+| **Description** | Write | System.String | | |
+| **Ensure** | Write | Ensure | | `Present`, `Absent` |
+| **LookupResult** | Read | System.Collections.Hashtable | | |
 
-```PowerShell
-AzDoServiceConnection [string] #ResourceName
-{
-    ProjectName         = [String]$ProjectName
-    ConnectionName      = [String]$ConnectionName
-    ConnectionType      = [String]$ConnectionType
-    [ Description       = [String]$Description ]
-    [ AllowAllPipelines = [Boolean]$AllowAllPipelines ]
-    [ Authorization     = [HashTable]$Authorization ]
-    [ Data              = [HashTable]$Data ]
-    [ Ensure            = [String] {'Present', 'Absent'} ]
-}
-```
+## Description
 
-## Properties
 
-### Common Properties
-
-- **ProjectName**: The name of the Azure DevOps project. This property is mandatory and serves as a key property for the resource.
-- **ConnectionName**: The name of the service connection. This is a key property.
-- **ConnectionType**: The type of service connection (e.g., `AzureRM`, `GitHub`, `Kubernetes`). This is a mandatory property.
-- **Description**: An optional description for the service connection.
-- **AllowAllPipelines**: Whether all pipelines can use this service connection. Defaults to `$false`.
-- **Authorization**: A hashtable of authorization parameters specific to the connection type.
-- **Data**: A hashtable of additional data parameters specific to the connection type.
-- **Ensure**: Specifies whether the service connection should exist. Valid values are `Present` and `Absent`.
-
-## Additional Information
-
-This resource manages service connections in Azure DevOps, enabling pipelines to connect to external services such as Azure subscriptions, GitHub repositories, or Kubernetes clusters.
 
 ## Examples
 
-## Example 1: Sample Configuration using AzDoServiceConnection Resource
+### Example 1
 
-``` PowerShell
-Configuration ExampleConfig {
+This example shows how to create an Azure Resource Manager service connection in an Azure DevOps project.
+
+```powershell
+Configuration Example
+{
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
 
-    Node localhost {
-        AzDoServiceConnection AddServiceConnection {
+    node localhost
+    {
+        AzDoServiceConnection 'AddAzDoServiceConnection'
+        {
             Ensure           = 'Present'
             ProjectName      = 'MyProject'
-            ConnectionName   = 'MyAzureConnection'
+            ConnectionName   = 'MyAzureServiceConnection'
             ConnectionType   = 'AzureRM'
             Description      = 'Connection to Azure subscription'
             AllowAllPipelines = $true
             Authorization    = @{
-                tenantId           = '00000000-0000-0000-0000-000000000000'
+                tenantId       = '00000000-0000-0000-0000-000000000000'
                 servicePrincipalId = '00000000-0000-0000-0000-000000000001'
                 authenticationType = 'spnKey'
             }
@@ -61,67 +49,61 @@ Configuration ExampleConfig {
         }
     }
 }
-
-Start-DscConfiguration -Path ./ExampleConfig -Wait -Verbose
 ```
 
-## Example 2: Sample Configuration using Invoke-DSCResource
+### Example 2
 
-``` PowerShell
-# Return the current configuration for AzDoServiceConnection
-$properties = @{
-    ProjectName    = 'MyProject'
-    ConnectionName = 'MyAzureConnection'
-    ConnectionType = 'AzureRM'
+This example shows how to update an existing service connection in an Azure DevOps project.
+
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoServiceConnection 'UpdateAzDoServiceConnection'
+        {
+            Ensure           = 'Present'
+            ProjectName      = 'MyProject'
+            ConnectionName   = 'MyAzureServiceConnection'
+            ConnectionType   = 'AzureRM'
+            Description      = 'Connection to Azure subscription - updated'
+            AllowAllPipelines = $false
+            Authorization    = @{
+                tenantId       = '00000000-0000-0000-0000-000000000000'
+                servicePrincipalId = '00000000-0000-0000-0000-000000000001'
+                authenticationType = 'spnKey'
+            }
+            Data             = @{
+                subscriptionId   = '00000000-0000-0000-0000-000000000002'
+                subscriptionName = 'My Azure Subscription'
+            }
+        }
+    }
 }
-
-Invoke-DscResource -Name 'AzDoServiceConnection' -Method Get -Property $properties -ModuleName 'AzureDevOpsDscNative'
 ```
 
-## Example 3: Sample Configuration using Dsc.PipelineRunner
+### Example 3
 
-``` YAML
-parameters: {}
+This example shows how to remove a service connection from an Azure DevOps project.
 
-variables: {
-  ProjectName: MyProject,
-  ConnectionName: MyAzureConnection
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoServiceConnection 'RemoveAzDoServiceConnection'
+        {
+            Ensure         = 'Absent'
+            ProjectName    = 'MyProject'
+            ConnectionName = 'MyAzureServiceConnection'
+            ConnectionType = 'AzureRM'
+        }
+    }
 }
-
-resources:
-- name: Azure Service Connection
-  type: AzureDevOpsDscNative/AzDoServiceConnection
-  dependsOn:
-    - AzureDevOpsDscNative/AzDoProject/MyProject
-  properties:
-    ProjectName: $ProjectName
-    ConnectionName: $ConnectionName
-    ConnectionType: AzureRM
-    Description: Connection to Azure subscription
-    AllowAllPipelines: true
-    Authorization:
-      tenantId: '00000000-0000-0000-0000-000000000000'
-      servicePrincipalId: '00000000-0000-0000-0000-000000000001'
-      authenticationType: spnKey
-    Data:
-      subscriptionId: '00000000-0000-0000-0000-000000000002'
-      subscriptionName: My Azure Subscription
-    Ensure: Present
 ```
 
-LCM Initialization:
 
-``` PowerShell
-
-$params = @{
-    AzureDevopsOrganizationName = "SampleAzDoOrgName"
-    ConfigurationDirectory      = "C:\Datum\DSCOutput\"
-    ConfigurationUrl            = 'https://configuration-path'
-    JITToken                    = 'SampleJITToken'
-    Mode                        = 'Set'
-    AuthenticationType          = 'ManagedIdentity'
-    ReportPath                  = 'C:\Datum\DSCOutput\Reports'
-}
-
-Invoke-DscPipelineRunner @params
-```

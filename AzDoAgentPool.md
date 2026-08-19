@@ -1,98 +1,55 @@
-# DSC AzDoAgentPool Resource
+## Parameters
 
-## Syntax
+| Parameter | Attribute | DataType | Description | Allowed Values |
+| --- | --- | --- | --- | --- |
+| **PoolName** | Key | System.String | | |
+| **AutoProvision** | Write | System.Boolean | | |
+| **AutoUpdate** | Write | System.Boolean | | |
+| **Ensure** | Write | Ensure | | `Present`, `Absent` |
+| **IsHosted** | Write | System.Boolean | | |
+| **PoolType** | Write | System.String | | `automation`, `deployment` |
+| **LookupResult** | Read | System.Collections.Hashtable | | |
 
-```PowerShell
-AzDoAgentPool [string] #ResourceName
-{
-    PoolName          = [String]$PoolName
-    [ PoolType        = [String] {'automation', 'deployment'} ]
-    [ AutoProvision   = [Boolean]$AutoProvision ]
-    [ AutoUpdate      = [Boolean]$AutoUpdate ]
-    [ Ensure          = [String] {'Present', 'Absent'} ]
-}
-```
+## Description
 
-## Properties
 
-### Common Properties
-
-- **PoolName**: The name of the agent pool. This property is mandatory and serves as the key property for the resource.
-- **PoolType**: The type of agent pool. Valid values are `automation` and `deployment`. Defaults to `automation`.
-- **AutoProvision**: Whether to automatically provision the agent pool to new projects. Defaults to `$false`.
-- **AutoUpdate**: Whether to automatically update agents in the pool. Defaults to `$true`.
-- **Ensure**: Specifies whether the agent pool should exist. Valid values are `Present` and `Absent`.
-
-## Additional Information
-
-This resource manages Azure DevOps agent pools at the organization level. Agent pools provide the infrastructure for running pipeline jobs. Pools can be shared across multiple projects.
 
 ## Examples
 
-## Example 1: Sample Configuration using AzDoAgentPool Resource
+### Example 1
 
-``` PowerShell
-Configuration ExampleConfig {
+
+```powershell
+Configuration Example {
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-
-    Node localhost {
-        AzDoAgentPool AddAgentPool {
-            Ensure        = 'Present'
-            PoolName      = 'MyAgentPool'
-            PoolType      = 'automation'
-            AutoProvision = $false
-            AutoUpdate    = $true
-        }
+    node localhost {
+        AzDoAgentPool 'AddAgentPool' { Ensure='Present'; PoolName='MyAgentPool'; PoolType='automation'; AutoProvision=$false; AutoUpdate=$true }
     }
 }
-
-Start-DscConfiguration -Path ./ExampleConfig -Wait -Verbose
 ```
 
-## Example 2: Sample Configuration using Invoke-DSCResource
+### Example 2
 
-``` PowerShell
-# Return the current configuration for AzDoAgentPool
-$properties = @{
-    PoolName = 'MyAgentPool'
+
+```powershell
+Configuration Example {
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+    node localhost {
+        AzDoAgentPool 'UpdateAgentPool' { Ensure='Present'; PoolName='MyAgentPool'; PoolType='automation'; AutoProvision=$true; AutoUpdate=$true }
+    }
 }
-
-Invoke-DscResource -Name 'AzDoAgentPool' -Method Get -Property $properties -ModuleName 'AzureDevOpsDscNative'
 ```
 
-## Example 3: Sample Configuration using Dsc.PipelineRunner
+### Example 3
 
-``` YAML
-parameters: {}
 
-variables: {
-  PoolName: MyAgentPool
+```powershell
+Configuration Example {
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+    node localhost {
+        AzDoAgentPool 'RemoveAgentPool' { Ensure='Absent'; PoolName='MyAgentPool' }
+    }
 }
-
-resources:
-- name: My Agent Pool
-  type: AzureDevOpsDscNative/AzDoAgentPool
-  properties:
-    PoolName: $PoolName
-    PoolType: automation
-    AutoProvision: false
-    AutoUpdate: true
-    Ensure: Present
 ```
 
-LCM Initialization:
 
-``` PowerShell
-
-$params = @{
-    AzureDevopsOrganizationName = "SampleAzDoOrgName"
-    ConfigurationDirectory      = "C:\Datum\DSCOutput\"
-    ConfigurationUrl            = 'https://configuration-path'
-    JITToken                    = 'SampleJITToken'
-    Mode                        = 'Set'
-    AuthenticationType          = 'ManagedIdentity'
-    ReportPath                  = 'C:\Datum\DSCOutput\Reports'
-}
-
-Invoke-DscPipelineRunner @params
-```

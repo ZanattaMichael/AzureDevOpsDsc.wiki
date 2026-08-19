@@ -1,92 +1,75 @@
-# DSC AzDoWIPTags Resource
+## Parameters
 
-## Syntax
+| Parameter | Attribute | DataType | Description | Allowed Values |
+| --- | --- | --- | --- | --- |
+| **ProjectName** | Key | System.String | | |
+| **WorkItemTrackingTagList** | Required | System.String[] | | |
+| **Ensure** | Write | Ensure | | `Present`, `Absent` |
+| **LookupResult** | Read | System.Collections.Hashtable | | |
 
-```PowerShell
-AzDoWIPTags [string] #ResourceName
-{
-    ProjectName                 = [String]$ProjectName
-    WorkItemTrackingTagList     = [String[]]$WorkItemTrackingTagList
-}
-```
+## Description
 
-## Properties
 
-### Common Properties
-
-- **ProjectName**: The name of the Azure DevOps project. This property is mandatory and serves as a key property for the resource.
-- **WorkItemTrackingTagList**: An array of work item tracking tags to manage within the project.
-
-## Additional Information
-
-This resource manages work item tracking tags in Azure DevOps projects using Desired State Configuration (DSC). It enables the creation and management of tags that can be applied to work items within a specified project.
 
 ## Examples
 
-## Example 1: Sample Configuration using AzDoWIPTags Resource
+### Example 1
 
-``` PowerShell
-Configuration ExampleConfig {
+This example shows how to add Tags
+
+```powershell
+Configuration Example
+{
+
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
 
     Node localhost {
-        AzDoWIPTags AddWIPTags {
-            ProjectName             = 'MyProject'
-            WorkItemTrackingTagList = @('Bug', 'Feature', 'Improvement')
+        AzDoWIPTags 'AddProjectWIPTags' {
+            Ensure             = 'Present'
+            ProjectName        = 'SampleProject'
+            WorkItemTrackingTagList = @('Blocked', 'Need More Info', 'Ready for Dev', 'Ready for QA', 'Ready for Prod')
         }
     }
 }
-
-Start-DscConfiguration -Path ./ExampleConfig -Wait -Verbose
 ```
 
-## Example 2: Sample Configuration using Invoke-DSCResource
+### Example 2
 
-``` PowerShell
-# Return the current configuration for AzDoWIPTags
-$properties = @{
-    ProjectName             = 'MyProject'
-    WorkItemTrackingTagList = @('Bug', 'Feature', 'Improvement')
+This example shows how to remove Tags
+
+```powershell
+Configuration Example
+{
+
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    Node localhost {
+        AzDoWIPTags 'AddProjectWIPTags' {
+            Ensure             = 'Absent'
+            ProjectName        = 'SampleProject'
+            WorkItemTrackingTagList = @('Blocked', 'Need More Info', 'Ready for Dev', 'Ready for QA', 'Ready for Prod')
+        }
+    }
 }
-
-Invoke-DscResource -Name 'AzDoWIPTags' -Method Get -Property $properties -ModuleName 'AzureDevOpsDscNative'
 ```
 
-## Example 3: Sample Configuration using Dsc.PipelineRunner
+### Example 3
 
-``` YAML
-parameters: {}
+This example shows how to update Tags
 
-variables: {
-  ProjectName: MyProject
+```powershell
+Configuration Example
+{
+
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    Node localhost {
+        AzDoWIPTags 'AddProjectWIPTags' {
+            ProjectName        = 'SampleProject'
+            WorkItemTrackingTagList = @('Blocked', 'Need More Info', 'Ready for Review')
+        }
+    }
 }
-
-resources:
-- name: Work Item Tags
-  type: AzureDevOpsDscNative/AzDoWIPTags
-  dependsOn:
-    - AzureDevOpsDscNative/AzDoProject/MyProject
-  properties:
-    ProjectName: $ProjectName
-    WorkItemTrackingTagList:
-      - Bug
-      - Feature
-      - Improvement
 ```
 
-LCM Initialization:
 
-``` PowerShell
-
-$params = @{
-    AzureDevopsOrganizationName = "SampleAzDoOrgName"
-    ConfigurationDirectory      = "C:\Datum\DSCOutput\"
-    ConfigurationUrl            = 'https://configuration-path'
-    JITToken                    = 'SampleJITToken'
-    Mode                        = 'Set'
-    AuthenticationType          = 'ManagedIdentity'
-    ReportPath                  = 'C:\Datum\DSCOutput\Reports'
-}
-
-Invoke-DscPipelineRunner @params
-```

@@ -1,6 +1,4 @@
-﻿[Home](Home)
-
-### Commands
+﻿### Commands
 
 - [Assert-BoundParameter](Assert‑BoundParameter)
 - [Assert-ElevatedUser](Assert‑ElevatedUser)

@@ -1,40 +1,32 @@
-# DSC AzDoTeamMember Resource
+## Parameters
 
-## Syntax
+| Parameter | Attribute | DataType | Description | Allowed Values |
+| --- | --- | --- | --- | --- |
+| **ProjectName** | Key | System.String | | |
+| **MemberName** | Required | System.String | | |
+| **TeamName** | Required | System.String | | |
+| **Ensure** | Write | Ensure | | `Present`, `Absent` |
+| **LookupResult** | Read | System.Collections.Hashtable | | |
 
-```PowerShell
-AzDoTeamMember [string] #ResourceName
-{
-    ProjectName = [String]$ProjectName
-    TeamName    = [String]$TeamName
-    MemberName  = [String]$MemberName
-    [ Ensure    = [String] {'Present', 'Absent'} ]
-}
-```
+## Description
 
-## Properties
 
-### Common Properties
-
-- **ProjectName**: The name of the Azure DevOps project. This property is mandatory and serves as a key property for the resource.
-- **TeamName**: The name of the team. This is a key property.
-- **MemberName**: The UPN, display name, or email of the user or group to add as a team member. This is a key property.
-- **Ensure**: Specifies whether the team membership should exist. Valid values are `Present` and `Absent`.
-
-## Additional Information
-
-This resource manages membership of individual users or groups within a team. The team must already exist — use the `AzDoTeam` resource to create it first.
 
 ## Examples
 
-## Example 1: Sample Configuration using AzDoTeamMember Resource
+### Example 1
 
-``` PowerShell
-Configuration ExampleConfig {
+This example shows how to add a member to a team in an Azure DevOps project.
+
+```powershell
+Configuration Example
+{
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
 
-    Node localhost {
-        AzDoTeamMember AddTeamMember {
+    node localhost
+    {
+        AzDoTeamMember 'AddAzDoTeamMember'
+        {
             Ensure      = 'Present'
             ProjectName = 'MyProject'
             TeamName    = 'Frontend Team'
@@ -42,57 +34,50 @@ Configuration ExampleConfig {
         }
     }
 }
-
-Start-DscConfiguration -Path ./ExampleConfig -Wait -Verbose
 ```
 
-## Example 2: Sample Configuration using Invoke-DSCResource
+### Example 2
 
-``` PowerShell
-# Return the current configuration for AzDoTeamMember
-$properties = @{
-    ProjectName = 'MyProject'
-    TeamName    = 'Frontend Team'
-    MemberName  = 'user@example.com'
+This example shows how to add a different member to a team in an Azure DevOps project.
+
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoTeamMember 'UpdateAzDoTeamMember'
+        {
+            Ensure      = 'Present'
+            ProjectName = 'MyProject'
+            TeamName    = 'Frontend Team'
+            MemberName  = 'anotheruser@example.com'
+        }
+    }
 }
-
-Invoke-DscResource -Name 'AzDoTeamMember' -Method Get -Property $properties -ModuleName 'AzureDevOpsDscNative'
 ```
 
-## Example 3: Sample Configuration using Dsc.PipelineRunner
+### Example 3
 
-``` YAML
-parameters: {}
+This example shows how to remove a member from a team in an Azure DevOps project.
 
-variables: {
-  ProjectName: MyProject
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoTeamMember 'RemoveAzDoTeamMember'
+        {
+            Ensure      = 'Absent'
+            ProjectName = 'MyProject'
+            TeamName    = 'Frontend Team'
+            MemberName  = 'user@example.com'
+        }
+    }
 }
-
-resources:
-- name: Frontend Team Member
-  type: AzureDevOpsDscNative/AzDoTeamMember
-  dependsOn:
-    - AzureDevOpsDscNative/AzDoTeam/FrontendTeam
-  properties:
-    ProjectName: $ProjectName
-    TeamName: Frontend Team
-    MemberName: user@example.com
-    Ensure: Present
 ```
 
-LCM Initialization:
 
-``` PowerShell
-
-$params = @{
-    AzureDevopsOrganizationName = "SampleAzDoOrgName"
-    ConfigurationDirectory      = "C:\Datum\DSCOutput\"
-    ConfigurationUrl            = 'https://configuration-path'
-    JITToken                    = 'SampleJITToken'
-    Mode                        = 'Set'
-    AuthenticationType          = 'ManagedIdentity'
-    ReportPath                  = 'C:\Datum\DSCOutput\Reports'
-}
-
-Invoke-DscPipelineRunner @params
-```

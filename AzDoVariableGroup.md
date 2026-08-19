@@ -1,46 +1,35 @@
-# DSC AzDoVariableGroup Resource
+## Parameters
 
-## Syntax
+| Parameter | Attribute | DataType | Description | Allowed Values |
+| --- | --- | --- | --- | --- |
+| **ProjectName** | Key | System.String | | |
+| **VariableGroupName** | Required | System.String | | |
+| **AllowAccess** | Write | System.Boolean | | |
+| **Description** | Write | System.String | | |
+| **Ensure** | Write | Ensure | | `Present`, `Absent` |
+| **VariableGroupType** | Write | System.String | | `Vsts`, `AzureKeyVault` |
+| **Variables** | Write | System.Collections.Hashtable | | |
+| **LookupResult** | Read | System.Collections.Hashtable | | |
 
-```PowerShell
-AzDoVariableGroup [string] #ResourceName
-{
-    ProjectName         = [String]$ProjectName
-    VariableGroupName   = [String]$VariableGroupName
-    [ Description       = [String]$Description ]
-    [ VariableGroupType = [String] {'Vsts', 'AzureKeyVault'} ]
-    [ Variables         = [HashTable]$Variables ]
-    [ AllowAccess       = [Boolean]$AllowAccess ]
-    [ Ensure            = [String] {'Present', 'Absent'} ]
-}
-```
+## Description
 
-## Properties
 
-### Common Properties
-
-- **ProjectName**: The name of the Azure DevOps project. This property is mandatory and serves as a key property for the resource.
-- **VariableGroupName**: The name of the variable group. This is a key property.
-- **Description**: An optional description for the variable group.
-- **VariableGroupType**: The type of variable group. Valid values are `Vsts` (standard) and `AzureKeyVault`. Defaults to `Vsts`.
-- **Variables**: A hashtable of key-value pairs representing the variables.
-- **AllowAccess**: Whether all pipelines can access this variable group. Defaults to `$false`.
-- **Ensure**: Specifies whether the variable group should exist. Valid values are `Present` and `Absent`.
-
-## Additional Information
-
-This resource manages variable groups in Azure DevOps, allowing shared variables and secrets to be used across multiple pipelines within a project.
 
 ## Examples
 
-## Example 1: Sample Configuration using AzDoVariableGroup Resource
+### Example 1
 
-``` PowerShell
-Configuration ExampleConfig {
+This example shows how to create a variable group in an Azure DevOps project.
+
+```powershell
+Configuration Example
+{
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
 
-    Node localhost {
-        AzDoVariableGroup AddVariableGroup {
+    node localhost
+    {
+        AzDoVariableGroup 'AddAzDoVariableGroup'
+        {
             Ensure            = 'Present'
             ProjectName       = 'MyProject'
             VariableGroupName = 'MyVariableGroup'
@@ -48,68 +37,62 @@ Configuration ExampleConfig {
             VariableGroupType = 'Vsts'
             AllowAccess       = $true
             Variables         = @{
-                APP_ENV       = 'production'
-                APP_LOG_LEVEL = 'warn'
+                APP_ENV        = 'production'
+                APP_LOG_LEVEL  = 'warn'
             }
         }
     }
 }
-
-Start-DscConfiguration -Path ./ExampleConfig -Wait -Verbose
 ```
 
-## Example 2: Sample Configuration using Invoke-DSCResource
+### Example 2
 
-``` PowerShell
-# Return the current configuration for AzDoVariableGroup
-$properties = @{
-    ProjectName       = 'MyProject'
-    VariableGroupName = 'MyVariableGroup'
+This example shows how to update a variable group in an Azure DevOps project.
+
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoVariableGroup 'UpdateAzDoVariableGroup'
+        {
+            Ensure            = 'Present'
+            ProjectName       = 'MyProject'
+            VariableGroupName = 'MyVariableGroup'
+            Description       = 'Shared pipeline variables - updated'
+            VariableGroupType = 'Vsts'
+            AllowAccess       = $true
+            Variables         = @{
+                APP_ENV        = 'production'
+                APP_LOG_LEVEL  = 'info'
+                APP_VERSION    = '2.0.0'
+            }
+        }
+    }
 }
-
-Invoke-DscResource -Name 'AzDoVariableGroup' -Method Get -Property $properties -ModuleName 'AzureDevOpsDscNative'
 ```
 
-## Example 3: Sample Configuration using Dsc.PipelineRunner
+### Example 3
 
-``` YAML
-parameters: {}
+This example shows how to remove a variable group from an Azure DevOps project.
 
-variables: {
-  ProjectName: MyProject,
-  VariableGroupName: MyVariableGroup
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoVariableGroup 'RemoveAzDoVariableGroup'
+        {
+            Ensure            = 'Absent'
+            ProjectName       = 'MyProject'
+            VariableGroupName = 'MyVariableGroup'
+        }
+    }
 }
-
-resources:
-- name: My Variable Group
-  type: AzureDevOpsDscNative/AzDoVariableGroup
-  dependsOn:
-    - AzureDevOpsDscNative/AzDoProject/MyProject
-  properties:
-    ProjectName: $ProjectName
-    VariableGroupName: $VariableGroupName
-    Description: Shared pipeline variables
-    VariableGroupType: Vsts
-    AllowAccess: true
-    Variables:
-      APP_ENV: production
-      APP_LOG_LEVEL: warn
-    Ensure: Present
 ```
 
-LCM Initialization:
 
-``` PowerShell
-
-$params = @{
-    AzureDevopsOrganizationName = "SampleAzDoOrgName"
-    ConfigurationDirectory      = "C:\Datum\DSCOutput\"
-    ConfigurationUrl            = 'https://configuration-path'
-    JITToken                    = 'SampleJITToken'
-    Mode                        = 'Set'
-    AuthenticationType          = 'ManagedIdentity'
-    ReportPath                  = 'C:\Datum\DSCOutput\Reports'
-}
-
-Invoke-DscPipelineRunner @params
-```

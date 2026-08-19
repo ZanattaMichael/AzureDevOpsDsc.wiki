@@ -1,157 +1,86 @@
-# DSC AzDoGroupPermission Resource
+## Parameters
 
-## Syntax
+| Parameter | Attribute | DataType | Description | Allowed Values |
+| --- | --- | --- | --- | --- |
+| **GroupName** | Key | System.String | The name of the group for which the permissions are being managed. | |
+| **Ensure** | Write | Ensure | | `Present`, `Absent` |
+| **isInherited** | Write | System.Boolean | Specifies whether the permissions are inherited from a parent group. Default value is $true. | |
+| **Permissions** | Write | System.Collections.Hashtable[] | Specifies the permissions to be assigned to the group. This should be an array of hashtables, where each hashtable represents a permission. | |
+| **LookupResult** | Read | System.Collections.Hashtable | | |
 
-```PowerShell
-AzDoGroupPermission [string] #ResourceName
-{
-    GroupName     = [String]$GroupName
-    [ isInherited = [Boolean]$isInherited ]
-    [ Permissions = [HashTable[]]$Permissions ]
-    [ Ensure      = [String] {'Present', 'Absent'} ]
-}
-```
+## Description
 
-## Permissions Syntax
-
-``` PowerShell
-AzDoGroupPermission/Permissions
-{
-    Identity   = [String]$Identity # Syntax
-    #   SYNTAX:     '[ProjectName | OrganizationName]\ServicePrincipalName, UserPrincipalName, UserDisplayName, GroupDisplayName'
-    #   ALTERNATIVE: 'this' refers to the group itself.
-    #   EXAMPLE:    '[TestProject]\UserName@email.com'
-    #   EXAMPLE:    '[SampleOrganizationName]\Project Collection Administrators'
-    Permission = [Hashtable]$Permissions # See 'Permission List'
-}
-```
-
-## Permission Usage
-
-``` PowerShell
-AzDoGroupPermission/Permissions/Permission
-{
-    PermissionName|PermissionDisplayName = [String]$Name { 'Allow, Deny' }
-}
-```
-
-## Permission List
-
-> Either 'Name' or 'DisplayName' can be used, but we Strongly Recommend that you use 'Name' in your configuration.
-
-| Name | DisplayName | Values | Note |
-| ---- | ----------- | ------ | ---- |
-| Read | View identity information | [ allow, deny ] | |
-| Write | Edit identity information | [ allow, deny ] | |
-| Delete | Delete identity information | [ allow, deny ] | |
-| ManageMembership | Manage group membership | [ allow, deny ] | |
-| CreateScope | Create identity scopes | [ allow, deny ] | |
-| RestoreScope | Restore identity scopes | [ allow, deny ] | |
-
-## Properties
-
-### Common Properties
-
-- **GroupName**: The name of the Azure DevOps group. This property is mandatory and serves as the key property for the resource. Use the format `[ProjectName]\GroupName`.
-- **isInherited**: Whether permissions are inherited. Defaults to `$true`.
-- **Permissions**: A HashTable that specifies the permissions to be set. Refer to: 'Permissions Syntax'.
-- **Ensure**: Specifies whether the permissions should exist. Valid values are `Present` and `Absent`.
-
-## Additional Information
-
-This resource manages permissions on Azure DevOps groups (identity security namespace), controlling what operations can be performed on the group itself such as managing membership or viewing group information.
+The AzDoGroupPermission class is a DSC resource that allows you to manage permissions for a group in an Azure DevOps project.
 
 ## Examples
 
-## Example 1: Sample Configuration using AzDoGroupPermission Resource
+### Example 1
 
-``` PowerShell
-Configuration ExampleConfig {
+This example shows how to grant permissions on an Azure DevOps group.
+
+```powershell
+Configuration Example
+{
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
 
-    Node localhost {
-        AzDoGroupPermission AddGroupPermission {
+    node localhost
+    {
+        AzDoGroupPermission 'AddAzDoGroupPermission'
+        {
             Ensure      = 'Present'
             GroupName   = '[MyProject]\Readers'
             isInherited = $true
             Permissions = @(
-                @{
-                    Identity   = '[MyProject]\Readers'
-                    Permission = @{
-                        'Read'            = 'Allow'
-                        'ManageMembership' = 'Deny'
-                    }
-                }
+                @{ Permission = 'GENERIC_READ'; Access = 'Allow' }
             )
         }
     }
 }
-
-Start-DscConfiguration -Path ./ExampleConfig -Wait -Verbose
 ```
 
-## Example 2: Sample Configuration using Invoke-DSCResource
+### Example 2
 
-``` PowerShell
-# Return the current configuration for AzDoGroupPermission
-$properties = @{
-    GroupName   = '[MyProject]\Readers'
-    isInherited = $true
-    Permissions = @(
-        @{
-            Identity   = '[MyProject]\Readers'
-            Permission = @{
-                'Read' = 'Allow'
-            }
+This example shows how to update permissions on an Azure DevOps group.
+
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoGroupPermission 'UpdateAzDoGroupPermission'
+        {
+            Ensure      = 'Present'
+            GroupName   = '[MyProject]\Readers'
+            isInherited = $false
+            Permissions = @(
+                @{ Permission = 'GENERIC_READ'; Access = 'Allow' }
+                @{ Permission = 'GENERIC_WRITE'; Access = 'Deny' }
+            )
         }
-    )
+    }
 }
-
-Invoke-DscResource -Name 'AzDoGroupPermission' -Method Get -Property $properties -ModuleName 'AzureDevOpsDscNative'
 ```
 
-## Example 3: Sample Configuration using Dsc.PipelineRunner
+### Example 3
 
-``` YAML
-parameters: {}
+This example shows how to remove permissions from an Azure DevOps group.
 
-variables: {
-  ProjectName: MyProject
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoGroupPermission 'RemoveAzDoGroupPermission'
+        {
+            Ensure    = 'Absent'
+            GroupName = '[MyProject]\Readers'
+        }
+    }
 }
-
-resources:
-- name: Readers Group Permission
-  type: AzureDevOpsDscNative/AzDoGroupPermission
-  dependsOn:
-    - AzureDevOpsDscNative/AzDoProjectGroup/Readers
-  properties:
-    GroupName: '[$ProjectName]\Readers'
-    isInherited: true
-    Permissions:
-      - Identity: '[$ProjectName]\Readers'
-        Permission:
-          Read: Allow
-          ManageMembership: Deny
-    Ensure: Present
 ```
 
-LCM Initialization:
 
-``` PowerShell
-
-$params = @{
-    AzureDevopsOrganizationName = "SampleAzDoOrgName"
-    ConfigurationDirectory      = "C:\Datum\DSCOutput\"
-    ConfigurationUrl            = 'https://configuration-path'
-    JITToken                    = 'SampleJITToken'
-    Mode                        = 'Set'
-    AuthenticationType          = 'ManagedIdentity'
-    ReportPath                  = 'C:\Datum\DSCOutput\Reports'
-}
-
-Invoke-DscPipelineRunner @params
-```
-
-## Additional Information
-
-This resource inherits from `AzDevOpsDscResourceBase`, which provides the base functionality for DSC resources in the Azure DevOps DSC module. This resource is **not currently supported** and will be enabled in a future release.

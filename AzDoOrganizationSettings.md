@@ -1,48 +1,37 @@
-# DSC AzDoOrganizationSettings Resource
+## Parameters
 
-## Syntax
+| Parameter | Attribute | DataType | Description | Allowed Values |
+| --- | --- | --- | --- | --- |
+| **OrganizationName** | Key | System.String | | |
+| **AllowExternalGuestAccess** | Write | System.Boolean | | |
+| **AllowPublicProjects** | Write | System.Boolean | | |
+| **DisallowAadGuestUserPolicy** | Write | System.Boolean | | |
+| **EnableOAuthAuthentication** | Write | System.Boolean | | |
+| **EnableSSHAuthentication** | Write | System.Boolean | | |
+| **Ensure** | Write | Ensure | | `Present`, `Absent` |
+| **LookupResult** | Read | System.Collections.Hashtable | | |
 
-```PowerShell
-AzDoOrganizationSettings [string] #ResourceName
-{
-    OrganizationName               = [String]$OrganizationName
-    [ AllowPublicProjects          = [Boolean]$AllowPublicProjects ]
-    [ AllowExternalGuestAccess     = [Boolean]$AllowExternalGuestAccess ]
-    [ EnableOAuthAuthentication    = [Boolean]$EnableOAuthAuthentication ]
-    [ EnableSSHAuthentication      = [Boolean]$EnableSSHAuthentication ]
-    [ DisallowAadGuestUserPolicy   = [Boolean]$DisallowAadGuestUserPolicy ]
-    [ Ensure                       = [String] {'Present', 'Absent'} ]
-}
-```
+## Description
 
-## Properties
 
-### Common Properties
-
-- **OrganizationName**: The name of the Azure DevOps organization. This property is mandatory and serves as the key property for the resource. It is not configurable after initial setup.
-- **AllowPublicProjects**: Whether users can create public (anonymous-access) projects.
-- **AllowExternalGuestAccess**: Whether external guest users (Azure AD guests) can be added to the organization.
-- **EnableOAuthAuthentication**: Whether OAuth authentication is enabled for third-party applications.
-- **EnableSSHAuthentication**: Whether SSH authentication is enabled for Git operations.
-- **DisallowAadGuestUserPolicy**: Whether the Azure AD guest user policy is disallowed.
-- **Ensure**: Specifies whether the settings should be applied. Valid values are `Present` and `Absent`.
-
-## Additional Information
-
-This resource manages organization-level security and access settings in Azure DevOps. These settings affect the entire organization and should be managed carefully. Only one instance of this resource should be configured per organization.
 
 ## Examples
 
-## Example 1: Sample Configuration using AzDoOrganizationSettings Resource
+### Example 1
 
-``` PowerShell
-Configuration ExampleConfig {
+This example shows how to configure organization-level settings in Azure DevOps.
+
+```powershell
+Configuration Example
+{
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
 
-    Node localhost {
-        AzDoOrganizationSettings ConfigureOrgSettings {
+    node localhost
+    {
+        AzDoOrganizationSettings 'AddAzDoOrganizationSettings'
+        {
             Ensure                     = 'Present'
-            OrganizationName           = 'SampleAzDoOrgName'
+            OrganizationName           = 'test-organization'
             AllowPublicProjects        = $false
             AllowExternalGuestAccess   = $false
             EnableOAuthAuthentication  = $true
@@ -51,56 +40,51 @@ Configuration ExampleConfig {
         }
     }
 }
-
-Start-DscConfiguration -Path ./ExampleConfig -Wait -Verbose
 ```
 
-## Example 2: Sample Configuration using Invoke-DSCResource
+### Example 2
 
-``` PowerShell
-# Return the current configuration for AzDoOrganizationSettings
-$properties = @{
-    OrganizationName = 'SampleAzDoOrgName'
+This example shows how to update organization-level settings in Azure DevOps.
+
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoOrganizationSettings 'UpdateAzDoOrganizationSettings'
+        {
+            Ensure                     = 'Present'
+            OrganizationName           = 'test-organization'
+            AllowPublicProjects        = $false
+            AllowExternalGuestAccess   = $true
+            EnableOAuthAuthentication  = $true
+            EnableSSHAuthentication    = $false
+            DisallowAadGuestUserPolicy = $true
+        }
+    }
 }
-
-Invoke-DscResource -Name 'AzDoOrganizationSettings' -Method Get -Property $properties -ModuleName 'AzureDevOpsDscNative'
 ```
 
-## Example 3: Sample Configuration using Dsc.PipelineRunner
+### Example 3
 
-``` YAML
-parameters: {}
+This example shows how to reset organization-level settings to their defaults in Azure DevOps.
 
-variables: {
-  OrganizationName: SampleAzDoOrgName
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoOrganizationSettings 'RemoveAzDoOrganizationSettings'
+        {
+            Ensure           = 'Absent'
+            OrganizationName = 'test-organization'
+        }
+    }
 }
-
-resources:
-- name: Organization Security Settings
-  type: AzureDevOpsDscNative/AzDoOrganizationSettings
-  properties:
-    OrganizationName: $OrganizationName
-    AllowPublicProjects: false
-    AllowExternalGuestAccess: false
-    EnableOAuthAuthentication: true
-    EnableSSHAuthentication: true
-    DisallowAadGuestUserPolicy: false
-    Ensure: Present
 ```
 
-LCM Initialization:
 
-``` PowerShell
-
-$params = @{
-    AzureDevopsOrganizationName = "SampleAzDoOrgName"
-    ConfigurationDirectory      = "C:\Datum\DSCOutput\"
-    ConfigurationUrl            = 'https://configuration-path'
-    JITToken                    = 'SampleJITToken'
-    Mode                        = 'Set'
-    AuthenticationType          = 'ManagedIdentity'
-    ReportPath                  = 'C:\Datum\DSCOutput\Reports'
-}
-
-Invoke-DscPipelineRunner @params
-```

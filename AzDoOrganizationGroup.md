@@ -1,97 +1,82 @@
-# DSC AzDoOrganizationGroup Resource
+## Parameters
 
-## Syntax
+| Parameter | Attribute | DataType | Description | Allowed Values |
+| --- | --- | --- | --- | --- |
+| **GroupName** | Key | System.String | The name of the organization group. This property is mandatory and serves as the key property for the resource. | |
+| **Ensure** | Write | Ensure | | `Present`, `Absent` |
+| **GroupDescription** | Write | System.String | The description of the organization group. | |
+| **LookupResult** | Read | System.Collections.Hashtable | | |
 
-```PowerShell
-AzDoOrganizationGroup [string] #ResourceName
-{
-    GroupName = [String]$GroupName
-    [ GroupDescription = [String]$GroupDescription ]
-    [ Ensure = [String] {'Present', 'Absent'} ]
-}
-```
+## Description
 
-## Properties
-
-### Common Properties
-
-- **GroupName**: The name of the organization group. This property is mandatory and serves as the key property for the resource.
-- **GroupDescription**: A description of the organization group.
-- **Ensure**: Specifies whether the organization group should exist. Defaults to 'Present'.
-
-## Additional Information
-
-This resource is used to manage Azure DevOps organization groups using Desired State Configuration (DSC). It allows you to define the properties of an Azure DevOps organization group and ensures that the group is configured according to those properties.
+The AzDoOrganizationGroup class is a DSC resource that allows you to manage Azure DevOps organization groups.
+It provides properties to specify the group name, display name, and description.
 
 ## Examples
 
-## Example 1: Sample Configuration using AzDoOrganizationGroup Resource
+### Example 1
 
-``` PowerShell
-Configuration ExampleConfig {
-    Import-DscResource -ModuleName 'AzDevOpsDsc'
+This example shows how to add a Orgnaization Group
 
-    Node localhost {
-        AzDoOrganizationGroup OrgGroup {
-            Ensure              = 'Present'
-            GroupName           = 'SampleGroup'
-            GroupDescription    = 'This is a sample group!'
+```powershell
+Configuration Example
+{
+
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoOrganizationGroup 'AddAzDoOrganizationGroup'
+        {
+            Ensure               = 'Present'
+            GroupName            = 'Initial Group Name'
+            GroupDescription     = 'Initial Description'
         }
     }
 }
-
-Start-DscConfiguration -Path ./ExampleConfig -Wait -Verbose
 ```
 
-## Example 2: Sample Configuration using Invoke-DSCResource
+### Example 2
 
-``` PowerShell
-# Return the current configuration for AzDoOrganizationGroup
-# Ensure is not required
-$properties = @{
-    GroupName = 'SampleGroup'
-    GroupDescription = 'This is a sample group!'
+This example shows how to update a Orgnaization Group
+
+```powershell
+Configuration Example
+{
+
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoOrganizationGroup 'UpdateAzDoOrganizationGroup'
+        {
+            Ensure               = 'Present'
+            GroupName            = 'Updated Group Name'
+            GroupDescription     = 'Initial Description'
+        }
+    }
 }
-
-Invoke-DSCResource -Name 'AzDoOrganizationGroup' -Method Get -Property $properties -ModuleName 'AzureDevOpsDscNative'
 ```
 
-## Example 3: Sample Configuration using Dsc.PipelineRunner
+### Example 3
 
-``` YAML
-parameters: {}
+This example shows how to remove a Orgnaization Group
 
-variables: {
-   "PlaceHolder2": "PlaceHolder"  
+```powershell
+Configuration Example
+{
+
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoOrganizationGroup 'DeleteAzDoOrganizationGroup'
+        {
+            Ensure               = 'Absent'
+            GroupName            = 'Updated Group Name'
+        }
+    }
 }
-
-resources:
-- name: Team Leaders Organization Group
-  type: AzureDevOpsDscNative/AzDoOrganizationGroup
-  properties:
-    GroupName: AZDO_TeamLeaders_Group
-    GroupDescription: Team Leaders Organization Group
-
-- name: Service Accounts Organization Group
-  type: AzureDevOpsDscNative/AzDoOrganizationGroup
-  properties:
-    GroupName: AZDO_ServiceAccounts_Group
-    GroupDescription: Service Accounts Organization Group
 ```
 
-LCM Initialization:
 
-``` PowerShell
-
-$params = @{
-    AzureDevopsOrganizationName = "SampleAzDoOrgName"
-    ConfigurationDirectory      = "C:\Datum\DSCOutput\"
-    ConfigurationUrl            = 'https://configuration-path'
-    JITToken                    = 'SampleJITToken'
-    Mode                        = 'Set'
-    AuthenticationType          = 'ManagedIdentity'
-    ReportPath                  = 'C:\Datum\DSCOutput\Reports'
-}
-
-Invoke-DscPipelineRunner @params
-```

@@ -1,40 +1,32 @@
-# DSC AzDoPipelineEnvironment Resource
+## Parameters
 
-## Syntax
+| Parameter | Attribute | DataType | Description | Allowed Values |
+| --- | --- | --- | --- | --- |
+| **ProjectName** | Key | System.String | | |
+| **EnvironmentName** | Required | System.String | | |
+| **Description** | Write | System.String | | |
+| **Ensure** | Write | Ensure | | `Present`, `Absent` |
+| **LookupResult** | Read | System.Collections.Hashtable | | |
 
-```PowerShell
-AzDoPipelineEnvironment [string] #ResourceName
-{
-    ProjectName       = [String]$ProjectName
-    EnvironmentName   = [String]$EnvironmentName
-    [ Description     = [String]$Description ]
-    [ Ensure          = [String] {'Present', 'Absent'} ]
-}
-```
+## Description
 
-## Properties
 
-### Common Properties
-
-- **ProjectName**: The name of the Azure DevOps project. This property is mandatory and serves as a key property for the resource.
-- **EnvironmentName**: The name of the pipeline environment. This is a key property.
-- **Description**: An optional description for the environment.
-- **Ensure**: Specifies whether the environment should exist. Valid values are `Present` and `Absent`.
-
-## Additional Information
-
-This resource manages pipeline environments in Azure DevOps. Environments represent deployment targets (e.g., Development, Staging, Production) and can be configured with approval gates and checks using the `AzDoEnvironmentApproval` and `AzDoCheckConfiguration` resources.
 
 ## Examples
 
-## Example 1: Sample Configuration using AzDoPipelineEnvironment Resource
+### Example 1
 
-``` PowerShell
-Configuration ExampleConfig {
+This example shows how to create a pipeline environment in an Azure DevOps project.
+
+```powershell
+Configuration Example
+{
     Import-DscResource -ModuleName 'AzureDevOpsDscNative'
 
-    Node localhost {
-        AzDoPipelineEnvironment AddEnvironment {
+    node localhost
+    {
+        AzDoPipelineEnvironment 'AddAzDoPipelineEnvironment'
+        {
             Ensure          = 'Present'
             ProjectName     = 'MyProject'
             EnvironmentName = 'Production'
@@ -42,57 +34,49 @@ Configuration ExampleConfig {
         }
     }
 }
-
-Start-DscConfiguration -Path ./ExampleConfig -Wait -Verbose
 ```
 
-## Example 2: Sample Configuration using Invoke-DSCResource
+### Example 2
 
-``` PowerShell
-# Return the current configuration for AzDoPipelineEnvironment
-$properties = @{
-    ProjectName     = 'MyProject'
-    EnvironmentName = 'Production'
+This example shows how to update a pipeline environment in an Azure DevOps project.
+
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoPipelineEnvironment 'UpdateAzDoPipelineEnvironment'
+        {
+            Ensure          = 'Present'
+            ProjectName     = 'MyProject'
+            EnvironmentName = 'Production'
+            Description     = 'Production deployment environment - requires approval'
+        }
+    }
 }
-
-Invoke-DscResource -Name 'AzDoPipelineEnvironment' -Method Get -Property $properties -ModuleName 'AzureDevOpsDscNative'
 ```
 
-## Example 3: Sample Configuration using Dsc.PipelineRunner
+### Example 3
 
-``` YAML
-parameters: {}
+This example shows how to remove a pipeline environment from an Azure DevOps project.
 
-variables: {
-  ProjectName: MyProject,
-  EnvironmentName: Production
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoPipelineEnvironment 'RemoveAzDoPipelineEnvironment'
+        {
+            Ensure          = 'Absent'
+            ProjectName     = 'MyProject'
+            EnvironmentName = 'Production'
+        }
+    }
 }
-
-resources:
-- name: Production Environment
-  type: AzureDevOpsDscNative/AzDoPipelineEnvironment
-  dependsOn:
-    - AzureDevOpsDscNative/AzDoProject/MyProject
-  properties:
-    ProjectName: $ProjectName
-    EnvironmentName: $EnvironmentName
-    Description: Production deployment environment
-    Ensure: Present
 ```
 
-LCM Initialization:
 
-``` PowerShell
-
-$params = @{
-    AzureDevopsOrganizationName = "SampleAzDoOrgName"
-    ConfigurationDirectory      = "C:\Datum\DSCOutput\"
-    ConfigurationUrl            = 'https://configuration-path'
-    JITToken                    = 'SampleJITToken'
-    Mode                        = 'Set'
-    AuthenticationType          = 'ManagedIdentity'
-    ReportPath                  = 'C:\Datum\DSCOutput\Reports'
-}
-
-Invoke-DscPipelineRunner @params
-```
