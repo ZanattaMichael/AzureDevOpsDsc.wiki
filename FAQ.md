@@ -347,4 +347,4 @@ A: The module is maintained by the DSC Community. Contributors and maintainers v
 - [Authentication](Authentication) - Auth methods
 - [BestPractices](BestPractices) - Guidelines
 - [Troubleshooting](Troubleshooting) - Problem solving
-- [GitHub Issues](https://github.com/dsccommunity/AzureDevOpsDsc/issues) - Report issues
+- [GitHub Issues](https://github.com/ZanattaMichael/AzureDevOpsDsc/issues) - Report issues
