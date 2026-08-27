@@ -20,19 +20,14 @@ The wiki is organized into several key sections to help you find what you need:
 
 ### Resource Documentation
 
-Individual resource pages are in the [Resources/](Resources/) directory:
+Each of the 49 DSC resources has its own page, named after the resource itself (see the
+sidebar, or [Resources](Resources.md) for the full categorized list):
 
 **Core Resources:**
-- [AzDoProject](Resources/AzDoProject.md) - Create and manage projects
-- [AzDoGitRepository](Resources/AzDoGitRepository.md) - Manage Git repositories
-- [AzDoTeam](Resources/AzDoTeam.md) - Create and manage teams
-- [AzDoVariableGroup](Resources/AzDoVariableGroup.md) - Manage variable groups
-
-**Resource Template:**
-- [RESOURCE_TEMPLATE.md](Resources/RESOURCE_TEMPLATE.md) - Template for contributing new resource docs
-
-**Resources Directory README:**
-- [Resources/README.md](Resources/README.md) - How to use and contribute to resource documentation
+- [AzDoProject](AzDoProject) - Create and manage projects
+- [AzDoGitRepository](AzDoGitRepository) - Manage Git repositories
+- [AzDoTeam](AzDoTeam) - Create and manage teams
+- [AzDoVariableGroup](AzDoVariableGroup) - Manage variable groups
 
 ## 🚀 Getting Started
 
@@ -66,14 +61,14 @@ Individual resource pages are in the [Resources/](Resources/) directory:
 1. [Home - Quick Start](Home.md#quick-start)
 2. [Authentication Guide](Authentication.md) - Choose your method
 3. [Example: Basic Project Setup](Examples.md#basic-project-setup)
-4. [AzDoProject Resource](Resources/AzDoProject.md)
+4. [AzDoProject Resource](AzDoProject)
 
 ### Path 2: Complete CI/CD Pipeline (1-2 hours)
 1. [Best Practices](BestPractices.md) - Understand patterns
 2. [Example: Pipeline and CI/CD Setup](Examples.md#pipeline-and-cicd-setup)
-3. [AzDoPipeline Resource](Resources/) - (Documentation coming soon)
-4. [AzDoVariableGroup Resource](Resources/AzDoVariableGroup.md)
-5. [AzDoServiceConnection Resource](Resources/) - (Documentation coming soon)
+3. [AzDoPipeline Resource](AzDoPipeline)
+4. [AzDoVariableGroup Resource](AzDoVariableGroup)
+5. [AzDoServiceConnection Resource](AzDoServiceConnection)
 
 ### Path 3: Enterprise Deployment (2-4 hours)
 1. [Best Practices - Large-Scale Deployments](BestPractices.md#large-scale-deployments)
@@ -112,20 +107,20 @@ Create Project → Create Teams → Add Team Members → Assign Permissions
 
 ## 📋 Available Resources
 
-AzureDevOpsDscNative includes **50+ resources** organized in these categories:
+AzureDevOpsDscNative includes **49 resources** organized in these categories:
 
 | Category | Count | Resources |
 |----------|-------|-----------|
 | Organization & Groups | 5 | Groups, Members, Permissions, Settings, Entitlements |
-| Project Management | 5 | Projects, Groups, Services, Permissions, Settings |
+| Project Management | 4 | Projects, Groups, Services, Permissions |
 | Team Management | 3 | Teams, Members, Settings |
 | Repository & Git | 5 | Repositories, Permissions, Settings, Areas, Iterations |
 | Permissions & Security | 4 | Area, Iteration, Namespace, Branch Policies |
-| Pipelines & CI/CD | 8 | Pipelines, Environments, Settings, Approvals, Checks |
+| Pipelines & CI/CD | 7 | Pipelines, Environments, Settings, Approvals, Checks |
 | Service Connections | 4 | Connections, Permissions, Variables, Group Permissions |
 | Agents & Infrastructure | 4 | Pools, Queues, Deployment Groups, Permissions |
 | Artifacts | 4 | Feeds, Permissions, Settings, Views |
-| Other | 9+ | Wikis, Task Groups, Extensions, Webhooks, etc. |
+| Other | 9 | Wikis, Task Groups, Extensions, Webhooks, etc. |
 
 See [Resources.md](Resources.md) for complete list with descriptions.
 
@@ -144,14 +139,14 @@ Choose based on your scenario. [Learn more](Authentication.md)
 ## 🛠️ Common Tasks
 
 ### Create a New Project
-1. Read [AzDoProject Resource](Resources/AzDoProject.md)
-2. Follow [Example 1](Resources/AzDoProject.md#example-1-create-a-basic-agile-project)
+1. Read [AzDoProject Resource](AzDoProject)
+2. Follow the examples on that page
 3. Run the configuration
 
 ### Set Up Teams
-1. Read [AzDoTeam Resource](Resources/AzDoTeam.md)
-2. Follow [Example 1](Resources/AzDoTeam.md#example-1-create-a-single-team)
-3. Use [AzDoTeamMember](Resources/) for team members
+1. Read [AzDoTeam Resource](AzDoTeam)
+2. Follow the examples on that page
+3. Use [AzDoTeamMember](AzDoTeamMember) for team members
 
 ### Configure Permissions
 1. Start at [Permissions & ACLs](Permissions.md) for the concepts and full bit-name reference
@@ -177,10 +172,9 @@ Choose based on your scenario. [Learn more](Authentication.md)
 - Property descriptions
 - Quick links to detailed docs
 
-### [Resource Documentation](Resources/)
-- Detailed resource pages
-- Comprehensive examples
-- Troubleshooting guides
+### Resource Documentation
+- Detailed resource pages (one per resource, see the sidebar or [Resources](Resources.md))
+- Parameters, syntax, and examples
 - Related resources
 
 ### [Authentication Guide](Authentication.md)
@@ -213,15 +207,12 @@ Choose based on your scenario. [Learn more](Authentication.md)
 
 ### Documentation Contributions
 
-To contribute resource documentation:
-1. Copy [Resources/RESOURCE_TEMPLATE.md](Resources/RESOURCE_TEMPLATE.md)
-2. Name it `AzDo[ResourceName].md`
-3. Fill in all sections with accurate information
-4. Include 4-6 practical examples
-5. Add troubleshooting section
-6. Submit for review
-
-See [Resources/README.md](Resources/README.md) for detailed guidelines.
+Individual resource pages are generated from each resource class's comment-based help
+(`.SYNOPSIS`, `.DESCRIPTION`, `.PARAMETER`, `.EXAMPLE`) in `source/Classes/`, and are pushed
+to this wiki automatically as part of the release pipeline's `docs` step. To improve a
+resource's documentation, update the comment-based help on the class itself in a pull
+request — do not edit the generated resource pages directly, they will be overwritten on
+the next release. See `CONTRIBUTING.md` in the main repository for details.
 
 ## 🔄 Navigation
 
@@ -234,25 +225,24 @@ See [Resources/README.md](Resources/README.md) for detailed guidelines.
 
 **By Topic:**
 - **Getting Started**: [Home](Home.md) → [Examples](Examples.md)
-- **Resources**: [Resources](Resources.md) → [Individual Pages](Resources/)
+- **Resources**: [Resources](Resources.md) → individual resource pages (see the sidebar)
 - **Implementation**: [Best Practices](BestPractices.md) → [Examples](Examples.md)
-- **Problems**: [Troubleshooting](#troubleshooting-an-issue) → Resource pages
+- **Problems**: [Troubleshooting](Troubleshooting.md) → Resource pages
 
 ## 📊 Quick Stats
 
-- **Total Resources**: 50+
-- **Documentation Pages**: 8+ (Main pages + Resource pages)
+- **Total Resources**: 49
 - **Code Examples**: 30+
 - **Authentication Methods**: 6
-- **Resource Categories**: 10+
+- **Resource Categories**: 10
 
 ## ⚡ Quick Links
 
 ### Most Used Resources
-- [AzDoProject](Resources/AzDoProject.md)
-- [AzDoGitRepository](Resources/AzDoGitRepository.md)
-- [AzDoTeam](Resources/AzDoTeam.md)
-- [AzDoVariableGroup](Resources/AzDoVariableGroup.md)
+- [AzDoProject](AzDoProject)
+- [AzDoGitRepository](AzDoGitRepository)
+- [AzDoTeam](AzDoTeam)
+- [AzDoVariableGroup](AzDoVariableGroup)
 
 ### Most Viewed Pages
 - [Home](Home.md)
@@ -261,7 +251,7 @@ See [Resources/README.md](Resources/README.md) for detailed guidelines.
 - [Authentication](Authentication.md)
 
 ### Common Searches
-- How do I create a project? → [AzDoProject](Resources/AzDoProject.md)
+- How do I create a project? → [AzDoProject](AzDoProject)
 - How do I manage permissions or ACLs? → [Permissions & ACLs](Permissions.md)
 - How do I set up a pipeline? → [Pipeline Example](Examples.md#pipeline-and-cicd-setup)
 - How do I authenticate? → [Authentication Guide](Authentication.md)
@@ -269,8 +259,8 @@ See [Resources/README.md](Resources/README.md) for detailed guidelines.
 
 ## 🆘 Need Help?
 
-1. **For specific resources** → Check that resource's page in [Resources/](Resources/)
-2. **For common issues** → Review [Troubleshooting](BestPractices.md#error-handling--troubleshooting)
+1. **For specific resources** → Check that resource's page (see the sidebar or [Resources](Resources.md))
+2. **For common issues** → Review [Troubleshooting](Troubleshooting.md)
 3. **For authentication** → See [Authentication Guide](Authentication.md)
 4. **For patterns** → Check [Best Practices](BestPractices.md)
 5. **For examples** → Browse [Examples](Examples.md)
@@ -278,13 +268,13 @@ See [Resources/README.md](Resources/README.md) for detailed guidelines.
 ## 📝 Changelog
 
 The complete changelog is available in the GitHub repository:
-- [GitHub Changelog](https://github.com/dsccommunity/AzureDevOpsDsc/blob/main/CHANGELOG.md)
+- [GitHub Changelog](https://github.com/ZanattaMichael/AzureDevOpsDsc/blob/main/CHANGELOG.md)
 
 ## 🔗 External Resources
 
 - [Azure DevOps Documentation](https://docs.microsoft.com/en-us/azure/devops/)
 - [PowerShell DSC Documentation](https://docs.microsoft.com/en-us/powershell/dsc/)
-- [GitHub Repository](https://github.com/dsccommunity/AzureDevOpsDsc)
+- [GitHub Repository](https://github.com/ZanattaMichael/AzureDevOpsDsc)
 - [PowerShell Gallery](https://www.powershellgallery.com/packages/AzureDevOpsDscNative/)
 
 ## 📄 License
