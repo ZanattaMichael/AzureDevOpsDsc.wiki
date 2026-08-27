@@ -138,82 +138,82 @@ AzureDevOpsDscNative includes **49 DSC resources** covering:
 
 ### Organisation & Groups
 
-* [AzDoOrganizationGroup](Resources/AzDoOrganizationGroup) — Manage organisation-level groups
-* [AzDoGroupMember](Resources/AzDoGroupMember) — Manage group membership
-* [AzDoGroupPermission](Resources/AzDoGroupPermission) — Manage group permissions
-* `AzDoOrganizationSettings` — Configure organisation settings
-* `AzDoUserEntitlement` — Manage user entitlements
+* [AzDoOrganizationGroup](AzDoOrganizationGroup) — Manage organisation-level groups
+* [AzDoGroupMember](AzDoGroupMember) — Manage group membership
+* [AzDoGroupPermission](AzDoGroupPermission) — Manage group permissions
+* [AzDoOrganizationSettings](AzDoOrganizationSettings) — Configure organisation settings
+* [AzDoUserEntitlement](AzDoUserEntitlement) — Manage user entitlements
 
 ### Projects
 
-* [AzDoProject](Resources/AzDoProject) — Create and manage projects
-* [AzDoProjectGroup](Resources/AzDoProjectGroup) — Manage project groups
-* [AzDoProjectServices](Resources/AzDoProjectServices) — Manage project services
-* [AzDoProjectPermission](Resources/AzDoProjectPermission) — Manage project permissions
+* [AzDoProject](AzDoProject) — Create and manage projects
+* [AzDoProjectGroup](AzDoProjectGroup) — Manage project groups
+* [AzDoProjectServices](AzDoProjectServices) — Manage project services
+* [AzDoProjectPermission](AzDoProjectPermission) — Manage project permissions
 
 ### Teams
 
-* [AzDoTeam](Resources/AzDoTeam) — Create and manage teams
-* [AzDoTeamMember](Resources/AzDoTeamMember) — Manage team membership
-* `AzDoTeamSettings` — Configure team settings
+* [AzDoTeam](AzDoTeam) — Create and manage teams
+* [AzDoTeamMember](AzDoTeamMember) — Manage team membership
+* [AzDoTeamSettings](AzDoTeamSettings) — Configure team settings
 
 ### Repository & Git
 
-* [AzDoGitRepository](Resources/AzDoGitRepository) — Create and manage Git repositories
-* [AzDoGitPermission](Resources/AzDoGitPermission) — Manage repository permissions
-* `AzDoRepositorySettings` — Configure repository settings
-* [AzDoAreaNodes](Resources/AzDoAreaNodes) — Manage area nodes
-* [AzDoIterationNodes](Resources/AzDoIterationNodes) — Manage iteration nodes
+* [AzDoGitRepository](AzDoGitRepository) — Create and manage Git repositories
+* [AzDoGitPermission](AzDoGitPermission) — Manage repository permissions
+* [AzDoRepositorySettings](AzDoRepositorySettings) — Configure repository settings
+* [AzDoAreaNodes](AzDoAreaNodes) — Manage area nodes
+* [AzDoIterationNodes](AzDoIterationNodes) — Manage iteration nodes
 
 ### Permissions & Security
 
-* [AzDoAreaPermission](Resources/AzDoAreaPermission) — Manage area permissions
-* [AzDoIterationPermission](Resources/AzDoIterationPermission) — Manage iteration permissions
-* [AzDoSecurityNamespacePermission](Resources/AzDoSecurityNamespacePermission) — Manage security namespace permissions
-* [AzDoBranchPolicy](Resources/AzDoBranchPolicy) — Configure branch policies
+* [AzDoAreaPermission](AzDoAreaPermission) — Manage area permissions
+* [AzDoIterationPermission](AzDoIterationPermission) — Manage iteration permissions
+* [AzDoSecurityNamespacePermission](AzDoSecurityNamespacePermission) — Manage security namespace permissions
+* [AzDoBranchPolicy](AzDoBranchPolicy) — Configure branch policies
 
 ### Pipelines & CI/CD
 
-* [AzDoPipeline](Resources/AzDoPipeline) — Create and manage pipelines
-* [AzDoPipelinePermission](Resources/AzDoPipelinePermission) — Manage pipeline permissions
-* [AzDoPipelineEnvironment](Resources/AzDoPipelineEnvironment) — Manage pipeline environments
-* [AzDoEnvironmentPermission](Resources/AzDoEnvironmentPermission) — Manage environment permissions
-* [AzDoEnvironmentApproval](Resources/AzDoEnvironmentApproval) — Configure environment approvals
-* [AzDoPipelineSettings](Resources/AzDoPipelineSettings) — Configure pipeline settings
-* `AzDoCheckConfiguration` — Manage pipeline checks
+* [AzDoPipeline](AzDoPipeline) — Create and manage pipelines
+* [AzDoPipelinePermission](AzDoPipelinePermission) — Manage pipeline permissions
+* [AzDoPipelineEnvironment](AzDoPipelineEnvironment) — Manage pipeline environments
+* [AzDoEnvironmentPermission](AzDoEnvironmentPermission) — Manage environment permissions
+* [AzDoEnvironmentApproval](AzDoEnvironmentApproval) — Configure environment approvals
+* [AzDoPipelineSettings](AzDoPipelineSettings) — Configure pipeline settings
+* [AzDoCheckConfiguration](AzDoCheckConfiguration) — Manage pipeline checks
 
 ### Service Connections & Variables
 
-* [AzDoServiceConnection](Resources/AzDoServiceConnection) — Create and manage service connections
-* [AzDoServiceConnectionPermission](Resources/AzDoServiceConnectionPermission) — Manage service connection permissions
-* [AzDoVariableGroup](Resources/AzDoVariableGroup) — Create and manage variable groups
-* [AzDoVariableGroupPermission](Resources/AzDoVariableGroupPermission) — Manage variable group permissions
+* [AzDoServiceConnection](AzDoServiceConnection) — Create and manage service connections
+* [AzDoServiceConnectionPermission](AzDoServiceConnectionPermission) — Manage service connection permissions
+* [AzDoVariableGroup](AzDoVariableGroup) — Create and manage variable groups
+* [AzDoVariableGroupPermission](AzDoVariableGroupPermission) — Manage variable group permissions
 
 ### Agents & Infrastructure
 
-* [AzDoAgentPool](Resources/AzDoAgentPool) — Create and manage agent pools
-* [AzDoAgentPoolPermission](Resources/AzDoAgentPoolPermission) — Manage agent pool permissions
-* [AzDoAgentQueue](Resources/AzDoAgentQueue) — Manage agent queues
-* [AzDoDeploymentGroup](Resources/AzDoDeploymentGroup) — Create and manage deployment groups
+* [AzDoAgentPool](AzDoAgentPool) — Create and manage agent pools
+* [AzDoAgentPoolPermission](AzDoAgentPoolPermission) — Manage agent pool permissions
+* [AzDoAgentQueue](AzDoAgentQueue) — Manage agent queues
+* [AzDoDeploymentGroup](AzDoDeploymentGroup) — Create and manage deployment groups
 
 ### Artifacts
 
-* [AzDoArtifactFeed](Resources/AzDoArtifactFeed) — Create and manage artifact feeds
-* [AzDoArtifactFeedPermission](Resources/AzDoArtifactFeedPermission) — Manage feed permissions
-* [AzDoArtifactFeedSettings](Resources/AzDoArtifactFeedSettings) — Configure feed settings
-* [AzDoArtifactFeedView](Resources/AzDoArtifactFeedView) — Manage feed views
+* [AzDoArtifactFeed](AzDoArtifactFeed) — Create and manage artifact feeds
+* [AzDoArtifactFeedPermission](AzDoArtifactFeedPermission) — Manage feed permissions
+* [AzDoArtifactFeedSettings](AzDoArtifactFeedSettings) — Configure feed settings
+* [AzDoArtifactFeedView](AzDoArtifactFeedView) — Manage feed views
 
 ### Other Resources
 
-* `AzDoWiki` — Manage project wikis
-* `AzDoTaskGroup` — Create and manage task groups
-* `AzDoExtension` — Manage extensions
-* `AzDoAuditStream` — Configure audit streams
-* `AzDoNotificationSubscription` — Manage notification subscriptions
-* `AzDoServiceHook` — Create and manage service hooks
-* `AzDoProcess` — Create and manage custom processes
-* `AzDoProcessPermission` — Manage process permissions
-* [AzDoWIPTags](Resources/AzDoWIPTags) — Manage WIP tags
+* [AzDoWiki](AzDoWiki) — Manage project wikis
+* [AzDoTaskGroup](AzDoTaskGroup) — Create and manage task groups
+* [AzDoExtension](AzDoExtension) — Manage extensions
+* [AzDoAuditStream](AzDoAuditStream) — Configure audit streams
+* [AzDoNotificationSubscription](AzDoNotificationSubscription) — Manage notification subscriptions
+* [AzDoServiceHook](AzDoServiceHook) — Create and manage service hooks
+* [AzDoProcess](AzDoProcess) — Create and manage custom processes
+* [AzDoProcessPermission](AzDoProcessPermission) — Manage process permissions
+* [AzDoWIPTags](AzDoWIPTags) — Manage WIP tags
 
 ## Change log
 
