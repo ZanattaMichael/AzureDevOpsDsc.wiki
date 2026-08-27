@@ -78,6 +78,7 @@ Configures organization-level settings.
 - `OrganizationName` (Key, Required) - Name of the organization
 - Various settings properties
 
+[View Full Documentation](AzDoOrganizationSettings)
 
 ### AzDoUserEntitlement
 Manages user entitlements in Azure DevOps.
@@ -86,6 +87,8 @@ Manages user entitlements in Azure DevOps.
 - `UserPrincipalName` (Key, Required) - The user's UPN / email address
 - `AccountLicenseType` (Required) - License type: `'stakeholder'`, `'express'` (Basic), `'advanced'` (Basic + Test Plans), `'professional'`, `'earlyAdopter'`, or `'none'`
 - `Ensure` (Optional) - Ensure presence or absence
+
+[View Full Documentation](AzDoUserEntitlement)
 
 
 ---
@@ -136,14 +139,6 @@ Manages project-level permissions.
 
 [View Full Documentation](AzDoProjectPermission)
 
-### AzDoProjectSettings
-Configures project-level settings.
-
-**Key Properties:**
-- `ProjectName` (Key, Required) - Name of the project
-- Various settings properties
-
-
 ---
 
 ## Team Management
@@ -178,6 +173,7 @@ Configures team-specific settings.
 - `ProjectName` (Key, Required) - Name of the project
 - Various settings properties
 
+[View Full Documentation](AzDoTeamSettings)
 
 ---
 
@@ -213,6 +209,7 @@ Configures repository-level settings.
 - `ProjectName` (Key, Required) - Name of the project
 - Various settings properties
 
+[View Full Documentation](AzDoRepositorySettings)
 
 ### AzDoAreaNodes
 Manages area nodes (work item classification).
@@ -357,6 +354,7 @@ Manages pipeline check configurations.
 - `ProjectName` (Key, Required) - Name of the project
 - Various check configuration properties
 
+[View Full Documentation](AzDoCheckConfiguration)
 
 ---
 
@@ -520,6 +518,7 @@ Manages project wikis.
 - `WikiType` (Optional) - Type of wiki ('ProjectWiki', 'CodeWiki')
 - `Ensure` (Optional) - Ensure presence or absence
 
+[View Full Documentation](AzDoWiki)
 
 ### AzDoTaskGroup
 Creates and manages task groups.
@@ -530,6 +529,7 @@ Creates and manages task groups.
 - `TaskGroupDescription` (Optional) - Description
 - `Ensure` (Optional) - Ensure presence or absence
 
+[View Full Documentation](AzDoTaskGroup)
 
 ### AzDoExtension
 Manages Azure DevOps extensions.
@@ -539,6 +539,7 @@ Manages Azure DevOps extensions.
 - `ExtensionName` (Key, Required) - Name of the extension
 - `Ensure` (Optional) - Ensure presence or absence
 
+[View Full Documentation](AzDoExtension)
 
 ### AzDoAuditStream
 Configures audit stream settings.
@@ -547,6 +548,7 @@ Configures audit stream settings.
 - `StreamName` (Key, Required) - Name of the audit stream
 - `Ensure` (Optional) - Ensure presence or absence
 
+[View Full Documentation](AzDoAuditStream)
 
 ### AzDoNotificationSubscription
 Manages notification subscriptions.
@@ -557,6 +559,7 @@ Manages notification subscriptions.
 - Various subscription settings properties
 - `Ensure` (Optional) - Ensure presence or absence
 
+[View Full Documentation](AzDoNotificationSubscription)
 
 ### AzDoServiceHook
 Creates and manages service hooks (webhooks).
@@ -568,6 +571,7 @@ Creates and manages service hooks (webhooks).
 - `TargetUrl` (Required) - URL to send webhook events to
 - `Ensure` (Optional) - Ensure presence or absence
 
+[View Full Documentation](AzDoServiceHook)
 
 ### AzDoProcess
 Creates and manages custom processes.
@@ -577,6 +581,7 @@ Creates and manages custom processes.
 - `ProcessDescription` (Optional) - Description of the process
 - `Ensure` (Optional) - Ensure presence or absence
 
+[View Full Documentation](AzDoProcess)
 
 ### AzDoProcessPermission
 Manages process permissions.
@@ -586,6 +591,7 @@ Manages process permissions.
 - `IdentityName` (Key, Required) - Name of the identity/group
 - `PermissionName` (Key, Required) - Name of the permission
 
+[View Full Documentation](AzDoProcessPermission)
 
 ### AzDoWIPTags
 Manages Work-In-Progress (WIP) tags.
@@ -606,9 +612,12 @@ Most DSC resources in AzureDevOpsDscNative support the following common properti
 | Property | Type | Required | Description |
 |----------|------|----------|-------------|
 | `Ensure` | String | No | 'Present' or 'Absent' - desired state of the resource |
-| `Credential` | PSCredential | No | Credentials for authentication (if not using other auth methods) |
 | `DependsOn` | String[] | No | Resources this depends on |
-| `PsDscRunAsCredential` | PSCredential | No | Credentials to run configuration as |
+| `PsDscRunAsCredential` | PSCredential | No | Credentials to run configuration as (standard PowerShell DSC engine property) |
+
+Authentication to Azure DevOps itself is configured separately via
+`New-AzDoAuthenticationProvider` — see the [Authentication Guide](Authentication) — not
+through a per-resource `Credential` property.
 
 ## Getting Started
 
