@@ -45,19 +45,19 @@ AzDoPipelinePermission {
 
 | Resource | Scope | Identity model | Notes |
 |---|---|---|---|
-| [AzDoAreaPermission](Resources/AzDoAreaPermission) | Area Path (CSS namespace) | Multi-identity array | Full org-wide ACL scan; 200-400s per test run — see below |
-| [AzDoIterationPermission](Resources/AzDoIterationPermission) | Iteration Path (CSS namespace) | Multi-identity array | Full org-wide ACL scan; 200-400s per test run — see below |
-| [AzDoGitPermission](Resources/AzDoGitPermission) | Git repository | Multi-identity array | |
-| [AzDoPipelinePermission](Resources/AzDoPipelinePermission) | Build pipeline definition | Single identity + `GroupName` | Full org-wide ACL scan; 200-400s per test run — see below |
-| [AzDoProjectPermission](Resources/AzDoProjectPermission) | Project (`$PROJECT` namespace) | Single identity + `GroupName` | |
-| [AzDoEnvironmentPermission](Resources/AzDoEnvironmentPermission) | Pipeline environment | Single identity + `GroupName` | |
-| [AzDoServiceConnectionPermission](Resources/AzDoServiceConnectionPermission) | Service connection / endpoint | Single identity + `GroupName` | |
-| [AzDoAgentPoolPermission](Resources/AzDoAgentPoolPermission) | Agent pool | Single identity + `GroupName` | |
-| [AzDoVariableGroupPermission](Resources/AzDoVariableGroupPermission) | Variable group ("library item") | Single identity + `GroupName` | |
-| [AzDoArtifactFeedPermission](Resources/AzDoArtifactFeedPermission) | Artifact feed | Role-based (`Reader`/`Collaborator`/`Contributor`/`Administrator`), not bit-based | Different model — see its resource page |
-| [AzDoProcessPermission](Resources/AzDoProcessPermission) | Process (`$PROCESS` namespace) | Single identity + `ProcessName` as key | Use `ProcessName = 'AllProcesses'` for the org-wide root scope |
-| [AzDoGroupPermission](Resources/AzDoGroupPermission) | Identity/group object itself | Single identity + `GroupName` as key | Controls who can read/edit/delete the *group*, not what the group can do elsewhere |
-| [AzDoSecurityNamespacePermission](Resources/AzDoSecurityNamespacePermission) | Any raw CSS Security Namespace + token | Single identity + `GroupName` | Generic escape hatch when no dedicated resource exists for a namespace |
+| [AzDoAreaPermission](AzDoAreaPermission) | Area Path (CSS namespace) | Multi-identity array | Full org-wide ACL scan; 200-400s per test run — see below |
+| [AzDoIterationPermission](AzDoIterationPermission) | Iteration Path (CSS namespace) | Multi-identity array | Full org-wide ACL scan; 200-400s per test run — see below |
+| [AzDoGitPermission](AzDoGitPermission) | Git repository | Multi-identity array | |
+| [AzDoPipelinePermission](AzDoPipelinePermission) | Build pipeline definition | Single identity + `GroupName` | Full org-wide ACL scan; 200-400s per test run — see below |
+| [AzDoProjectPermission](AzDoProjectPermission) | Project (`$PROJECT` namespace) | Single identity + `GroupName` | |
+| [AzDoEnvironmentPermission](AzDoEnvironmentPermission) | Pipeline environment | Single identity + `GroupName` | |
+| [AzDoServiceConnectionPermission](AzDoServiceConnectionPermission) | Service connection / endpoint | Single identity + `GroupName` | |
+| [AzDoAgentPoolPermission](AzDoAgentPoolPermission) | Agent pool | Single identity + `GroupName` | |
+| [AzDoVariableGroupPermission](AzDoVariableGroupPermission) | Variable group ("library item") | Single identity + `GroupName` | |
+| [AzDoArtifactFeedPermission](AzDoArtifactFeedPermission) | Artifact feed | Role-based (`Reader`/`Collaborator`/`Contributor`/`Administrator`), not bit-based | Different model — see its resource page |
+| [AzDoProcessPermission](AzDoProcessPermission) | Process (`$PROCESS` namespace) | Single identity + `ProcessName` as key | Use `ProcessName = 'AllProcesses'` for the org-wide root scope |
+| [AzDoGroupPermission](AzDoGroupPermission) | Identity/group object itself | Single identity + `GroupName` as key | Controls who can read/edit/delete the *group*, not what the group can do elsewhere |
+| [AzDoSecurityNamespacePermission](AzDoSecurityNamespacePermission) | Any raw CSS Security Namespace + token | Single identity + `GroupName` | Generic escape hatch when no dedicated resource exists for a namespace |
 
 ## Permission bit reference by resource
 
@@ -218,7 +218,7 @@ Names below are what you put as hashtable keys in `Permissions`. `[allow, deny]`
 
 ### AzDoSecurityNamespacePermission
 
-Generic resource — the permission bit names depend entirely on which `SecurityNamespace` you target (e.g. `'Build'`, `'Git Repositories'`, `'Project'`). See [its resource page](Resources/AzDoSecurityNamespacePermission) for worked examples against multiple namespaces. Prefer a dedicated resource (above) when one exists for your object type; use this one when it doesn't.
+Generic resource — the permission bit names depend entirely on which `SecurityNamespace` you target (e.g. `'Build'`, `'Git Repositories'`, `'Project'`). See [its resource page](AzDoSecurityNamespacePermission) for worked examples against multiple namespaces. Prefer a dedicated resource (above) when one exists for your object type; use this one when it doesn't.
 
 ## Identity syntax
 
