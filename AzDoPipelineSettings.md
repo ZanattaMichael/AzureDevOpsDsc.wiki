@@ -22,4 +22,32 @@ specified in the configuration are reconciled; unspecified settings are left unt
 are intrinsic to a project and cannot be removed, so Ensure = 'Absent' is a no-op. Test()/Set() are
 inherited from the AzDevOpsDscResourceBase class.
 
+## Examples
+
+### Example 1
+
+This example hardens a project's pipeline settings.
+
+These are project-scoped. The organization-level equivalents are not yet managed by this
+module - see docs/ResourceRoadmap.md.
+
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoPipelineSettings 'HardenPipelines'
+        {
+            Ensure                           = 'Present'
+            ProjectName                      = 'MyProject'
+            EnforceJobAuthScope              = 'true'
+            EnforceReferencedRepoScopedToken = 'true'
+            StatusBadgesArePrivate           = 'true'
+        }
+    }
+}
+```
+
 

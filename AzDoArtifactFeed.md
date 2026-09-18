@@ -2,18 +2,20 @@
 
 | Parameter | Attribute | DataType | Description | Allowed Values |
 | --- | --- | --- | --- | --- |
-| **FeedName** | Key | System.String | | |
-| **BadgesEnabled** | Write | System.Boolean | | |
-| **Description** | Write | System.String | | |
+| **FeedName** | Key | System.String | The name of the artifact feed. This property is mandatory and is the key property for the resource. | |
+| **BadgesEnabled** | Write | System.Boolean | Whether to enable badges for the feed. Defaults to $false. | |
+| **Description** | Write | System.String | An optional description for the feed. | |
 | **Ensure** | Write | Ensure | | `Present`, `Absent` |
-| **HideDeletedPackageVersions** | Write | System.Boolean | | |
-| **ProjectName** | Write | System.String | | |
-| **UpstreamEnabled** | Write | System.Boolean | | |
+| **HideDeletedPackageVersions** | Write | System.Boolean | Whether package versions that have been deleted are hidden from feed listings. Defaults to $true. | |
+| **ProjectName** | Write | System.String | The name of the Azure DevOps project. Optional — when supplied, the feed is project-scoped; when omitted, the feed is organization-scoped. | |
+| **UpstreamEnabled** | Write | System.Boolean | Whether to enable upstream sources. Defaults to $true. | |
 | **LookupResult** | Read | System.Collections.Hashtable | | |
 
 ## Description
 
-
+This resource manages Azure Artifacts feeds. A feed can be project-scoped (set ProjectName) or
+organization-scoped (omit ProjectName). Artifact feeds allow teams to share packages (NuGet,
+npm, Maven, Python, Universal Packages).
 
 ## Examples
 

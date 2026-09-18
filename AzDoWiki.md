@@ -2,18 +2,19 @@
 
 | Parameter | Attribute | DataType | Description | Allowed Values |
 | --- | --- | --- | --- | --- |
-| **ProjectName** | Key | System.String | | |
-| **WikiName** | Required | System.String | | |
+| **ProjectName** | Key | System.String | The name of the Azure DevOps project. This property is mandatory and serves as a key property for the resource. | |
+| **WikiName** | Required | System.String | The name of the wiki. This is a key property. | |
 | **Ensure** | Write | Ensure | | `Present`, `Absent` |
-| **MappedPath** | Write | System.String | | |
-| **RepositoryName** | Write | System.String | | |
-| **Version** | Write | System.String | | |
-| **WikiType** | Write | System.String | | `projectWiki`, `codeWiki` |
+| **MappedPath** | Write | System.String | For codeWiki type, the folder path within the repository that contains the wiki content. Defaults to /. | |
+| **RepositoryName** | Write | System.String | For codeWiki type, the name of the repository that contains the wiki content. Optional. | |
+| **Version** | Write | System.String | For codeWiki type, the branch or commit to use. Optional. | |
+| **WikiType** | Write | System.String | The type of wiki. Valid values are projectWiki (a built-in project wiki) and codeWiki (a wiki sourced from a Git repository). Defaults to projectWiki. | `projectWiki`, `codeWiki` |
 | **LookupResult** | Read | System.Collections.Hashtable | | |
 
 ## Description
 
-
+This resource manages wikis in Azure DevOps projects. Project wikis are automatically created
+within the project, while code wikis are sourced from content stored in a Git repository.
 
 ## Examples
 

@@ -2,18 +2,19 @@
 
 | Parameter | Attribute | DataType | Description | Allowed Values |
 | --- | --- | --- | --- | --- |
-| **ProjectName** | Key | System.String | | |
-| **VariableGroupName** | Required | System.String | | |
-| **AllowAccess** | Write | System.Boolean | | |
-| **Description** | Write | System.String | | |
+| **ProjectName** | Key | System.String | The name of the Azure DevOps project. This property is mandatory and serves as a key property for the resource. | |
+| **VariableGroupName** | Required | System.String | The name of the variable group. This is a key property. | |
+| **AllowAccess** | Write | System.Boolean | Whether all pipelines can access this variable group. Defaults to $false. | |
+| **Description** | Write | System.String | An optional description for the variable group. | |
 | **Ensure** | Write | Ensure | | `Present`, `Absent` |
-| **VariableGroupType** | Write | System.String | | `Vsts`, `AzureKeyVault` |
-| **Variables** | Write | System.Collections.Hashtable | | |
+| **VariableGroupType** | Write | System.String | The type of variable group. Valid values are Vsts (standard) and AzureKeyVault. Defaults to Vsts. | `Vsts`, `AzureKeyVault` |
+| **Variables** | Write | System.Collections.Hashtable | A hashtable of key-value pairs representing the variables. | |
 | **LookupResult** | Read | System.Collections.Hashtable | | |
 
 ## Description
 
-
+This resource manages variable groups in Azure DevOps, allowing shared variables and secrets to
+be used across multiple pipelines within a project.
 
 ## Examples
 

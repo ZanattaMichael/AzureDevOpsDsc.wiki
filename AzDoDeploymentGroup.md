@@ -2,16 +2,18 @@
 
 | Parameter | Attribute | DataType | Description | Allowed Values |
 | --- | --- | --- | --- | --- |
-| **ProjectName** | Key | System.String | | |
-| **DeploymentGroupName** | Required | System.String | | |
-| **Description** | Write | System.String | | |
+| **ProjectName** | Key | System.String | The name of the Azure DevOps project. This property is mandatory and serves as a key property for the resource. | |
+| **DeploymentGroupName** | Required | System.String | The name of the deployment group. This is a key property. | |
+| **Description** | Write | System.String | An optional description for the deployment group. | |
 | **Ensure** | Write | Ensure | | `Present`, `Absent` |
 | **Tags** | Write | System.String[] | | |
 | **LookupResult** | Read | System.Collections.Hashtable | | |
 
 ## Description
 
-
+This resource manages Azure DevOps deployment groups, which are collections of physical or
+virtual machines used as deployment targets for classic release pipelines. Agents installed on
+these machines register with the deployment group to receive deployments.
 
 ## Examples
 

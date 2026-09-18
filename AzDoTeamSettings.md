@@ -2,13 +2,13 @@
 
 | Parameter | Attribute | DataType | Description | Allowed Values |
 | --- | --- | --- | --- | --- |
-| **ProjectName** | Key | System.String | | |
-| **TeamName** | Required | System.String | | |
+| **ProjectName** | Key | System.String | The name of the Azure DevOps project. This property is mandatory and serves as the key property for the resource. | |
+| **TeamName** | Required | System.String | The name of the team whose settings are managed. This property is mandatory. | |
 | **AreaPaths** | Write | System.String[] | | |
-| **BacklogIterationPath** | Write | System.String | | |
-| **BugsBehavior** | Write | System.String | | ``, `asRequirements`, `asTasks`, `off` |
-| **DefaultAreaPath** | Write | System.String | | |
-| **DefaultIterationPath** | Write | System.String | | |
+| **BacklogIterationPath** | Write | System.String | The backlog iteration path for the team. | |
+| **BugsBehavior** | Write | System.String | How bugs are shown on backlogs and boards. Valid values are asRequirements, asTasks and off. | ``, `asRequirements`, `asTasks`, `off` |
+| **DefaultAreaPath** | Write | System.String | The default area path for the team. | |
+| **DefaultIterationPath** | Write | System.String | The default iteration path for new work items. | |
 | **Ensure** | Write | Ensure | | `Present`, `Absent` |
 | **IterationPaths** | Write | System.String[] | | |
 | **WorkingDays** | Write | System.String[] | | |

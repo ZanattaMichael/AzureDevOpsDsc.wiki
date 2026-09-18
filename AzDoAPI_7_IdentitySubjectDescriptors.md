@@ -14,6 +14,19 @@ It uses the provided organization name or a global variable if no organization n
 The function enumerates the live groups, users, and service principals
 from the cache, queries their identities, and updates the cache with the retrieved identity information.
 
+Every descriptor across all three caches is resolved in one batched pass before any of
+them are written back.
+This used to be one '_apis/identities' call per identity, which
+made this the most expensive initializer in the module by a wide margin - an organization
+with a few hundred identities paid a few hundred sequential round trips every time the
+cache was refreshed in full.
+Get-DevOpsDescriptorIdentityBatch asks for as many
+descriptors per request as the URI will carry, so the same work is a handful of calls.
+
+Resolving all three caches together rather than one cache at a time matters: a batch is
+bounded by URI length, and packing groups, users and service principals into the same
+batches avoids three part-full final requests.
+
 ## EXAMPLES
 
 ### EXAMPLE 1

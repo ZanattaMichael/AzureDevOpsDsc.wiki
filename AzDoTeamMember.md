@@ -2,15 +2,16 @@
 
 | Parameter | Attribute | DataType | Description | Allowed Values |
 | --- | --- | --- | --- | --- |
-| **ProjectName** | Key | System.String | | |
-| **MemberName** | Required | System.String | | |
-| **TeamName** | Required | System.String | | |
+| **ProjectName** | Key | System.String | The name of the Azure DevOps project. This property is mandatory and serves as a key property for the resource. | |
+| **MemberName** | Required | System.String | The UPN, display name, or email of the user or group to add as a team member. This is a key property. | |
+| **TeamName** | Required | System.String | The name of the team. This is a key property. | |
 | **Ensure** | Write | Ensure | | `Present`, `Absent` |
 | **LookupResult** | Read | System.Collections.Hashtable | | |
 
 ## Description
 
-
+This resource manages membership of individual users or groups within a team. The team must
+already exist — use the AzDoTeam resource to create it first.
 
 ## Examples
 

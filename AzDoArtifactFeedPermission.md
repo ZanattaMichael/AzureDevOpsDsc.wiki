@@ -2,15 +2,18 @@
 
 | Parameter | Attribute | DataType | Description | Allowed Values |
 | --- | --- | --- | --- | --- |
-| **ProjectName** | Key | System.String | | |
-| **FeedName** | Required | System.String | | |
+| **ProjectName** | Key | System.String | The name of the Azure DevOps project. This property is mandatory and serves as a key property for the resource. | |
+| **FeedName** | Required | System.String | The name of the artifact feed. This is a key property. | |
 | **Ensure** | Write | Ensure | | `Present`, `Absent` |
 | **Permissions** | Write | System.Collections.Hashtable[] | | |
 | **LookupResult** | Read | System.Collections.Hashtable | | |
 
 ## Description
 
-
+This resource manages role-based permissions on Azure Artifacts feeds, controlling which users
+or groups can read, publish, or administer packages. Unlike other permission resources,
+Artifact Feed permissions use a role model (Reader, Contributor, Collaborator, Administrator)
+rather than individual permission bits.
 
 ## Examples
 

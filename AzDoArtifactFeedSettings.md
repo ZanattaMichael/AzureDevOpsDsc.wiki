@@ -2,12 +2,12 @@
 
 | Parameter | Attribute | DataType | Description | Allowed Values |
 | --- | --- | --- | --- | --- |
-| **ProjectName** | Key | System.String | | |
-| **FeedName** | Required | System.String | | |
-| **DaysToKeepRecentlyDownloadedPackages** | Write | System.Int32 | | |
+| **ProjectName** | Key | System.String | The name of the Azure DevOps project. This property is mandatory and serves as the key property for the resource. | |
+| **FeedName** | Required | System.String | The name of the artifact feed whose settings are managed. This property is mandatory. The feed itself is managed by the AzDoArtifactFeed resource. | |
+| **DaysToKeepRecentlyDownloadedPackages** | Write | System.Int32 | The number of days to keep recently downloaded packages, used with the retention policy. | |
 | **Ensure** | Write | Ensure | | `Present`, `Absent` |
-| **HideDeletedPackageVersions** | Write | System.Boolean | | |
-| **RetentionCountLimit** | Write | System.Int32 | | |
+| **HideDeletedPackageVersions** | Write | System.Boolean | Whether deleted package versions are hidden. Defaults to $true. | |
+| **RetentionCountLimit** | Write | System.Int32 | The maximum number of versions to retain per package. A value of 0 (the default) means the retention policy is not managed by this resource. | |
 | **UpstreamSources** | Write | System.Collections.Hashtable[] | | |
 | **LookupResult** | Read | System.Collections.Hashtable | | |
 

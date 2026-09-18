@@ -2,16 +2,17 @@
 
 | Parameter | Attribute | DataType | Description | Allowed Values |
 | --- | --- | --- | --- | --- |
-| **ProjectName** | Key | System.String | | |
-| **GroupName** | Required | System.String | | |
+| **ProjectName** | Key | System.String | The name of the Azure DevOps project. This property is mandatory and serves as a key property for the resource. | |
+| **GroupName** | Required | System.String | The name of the group to grant permissions to. This is a key property. Use the format [ProjectName]\GroupName or [TEAM FOUNDATION]\GroupName for organization-level groups. | |
 | **Ensure** | Write | Ensure | | `Present`, `Absent` |
-| **isInherited** | Write | System.Boolean | | |
+| **isInherited** | Write | System.Boolean | Whether permissions are inherited from parent objects. Defaults to $true. | |
 | **Permissions** | Write | System.Collections.Hashtable[] | | |
 | **LookupResult** | Read | System.Collections.Hashtable | | |
 
 ## Description
 
-
+This resource manages project-level permissions in Azure DevOps, controlling what actions
+groups or users can perform within a specific project.
 
 ## Examples
 

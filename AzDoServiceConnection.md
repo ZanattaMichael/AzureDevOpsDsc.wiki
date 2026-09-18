@@ -2,19 +2,20 @@
 
 | Parameter | Attribute | DataType | Description | Allowed Values |
 | --- | --- | --- | --- | --- |
-| **ProjectName** | Key | System.String | | |
-| **ConnectionName** | Required | System.String | | |
-| **ConnectionType** | Required | System.String | | |
-| **AllowAllPipelines** | Write | System.Boolean | | |
-| **Authorization** | Write | System.Collections.Hashtable | | |
-| **Data** | Write | System.Collections.Hashtable | | |
-| **Description** | Write | System.String | | |
+| **ProjectName** | Key | System.String | The name of the Azure DevOps project. This property is mandatory and serves as a key property for the resource. | |
+| **ConnectionName** | Required | System.String | The name of the service connection. This is a key property. | |
+| **ConnectionType** | Required | System.String | The type of service connection (e.g., AzureRM, GitHub, Kubernetes). This is a mandatory property. | |
+| **AllowAllPipelines** | Write | System.Boolean | Whether all pipelines can use this service connection. Defaults to $false. | |
+| **Authorization** | Write | System.Collections.Hashtable | A hashtable of authorization parameters specific to the connection type. | |
+| **Data** | Write | System.Collections.Hashtable | A hashtable of additional data parameters specific to the connection type. | |
+| **Description** | Write | System.String | An optional description for the service connection. | |
 | **Ensure** | Write | Ensure | | `Present`, `Absent` |
 | **LookupResult** | Read | System.Collections.Hashtable | | |
 
 ## Description
 
-
+This resource manages service connections in Azure DevOps, enabling pipelines to connect to
+external services such as Azure subscriptions, GitHub repositories, or Kubernetes clusters.
 
 ## Examples
 

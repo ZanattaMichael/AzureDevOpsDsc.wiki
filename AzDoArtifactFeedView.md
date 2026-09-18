@@ -2,12 +2,12 @@
 
 | Parameter | Attribute | DataType | Description | Allowed Values |
 | --- | --- | --- | --- | --- |
-| **ProjectName** | Key | System.String | | |
-| **FeedName** | Required | System.String | | |
-| **ViewName** | Required | System.String | | |
+| **ProjectName** | Key | System.String | The name of the Azure DevOps project. This property is mandatory and serves as the key property for the resource. | |
+| **FeedName** | Required | System.String | The name of the artifact feed that owns the view. This property is mandatory. The feed itself is managed by the AzDoArtifactFeed resource. | |
+| **ViewName** | Required | System.String | The name of the feed view. This property is mandatory. | |
 | **Ensure** | Write | Ensure | | `Present`, `Absent` |
-| **ViewType** | Write | System.String | | `release`, `implicit` |
-| **ViewVisibility** | Write | System.String | | `private`, `collection`, `organization`, `aadTenant` |
+| **ViewType** | Write | System.String | The type of view. Valid values are release and implicit. Defaults to release. | `release`, `implicit` |
+| **ViewVisibility** | Write | System.String | Who can see the view. Valid values are private, collection, organization and aadTenant. Defaults to collection. | `private`, `collection`, `organization`, `aadTenant` |
 | **LookupResult** | Read | System.Collections.Hashtable | | |
 
 ## Description

@@ -2,18 +2,20 @@
 
 | Parameter | Attribute | DataType | Description | Allowed Values |
 | --- | --- | --- | --- | --- |
-| **OrganizationName** | Key | System.String | | |
-| **AllowExternalGuestAccess** | Write | System.Boolean | | |
-| **AllowPublicProjects** | Write | System.Boolean | | |
-| **DisallowAadGuestUserPolicy** | Write | System.Boolean | | |
-| **EnableOAuthAuthentication** | Write | System.Boolean | | |
-| **EnableSSHAuthentication** | Write | System.Boolean | | |
+| **OrganizationName** | Key | System.String | The name of the Azure DevOps organization. This property is mandatory and serves as the key property for the resource. It is not configurable after initial setup. | |
+| **AllowExternalGuestAccess** | Write | System.Boolean | Whether external guest users (Azure AD guests) can be added to the organization. | |
+| **AllowPublicProjects** | Write | System.Boolean | Whether users can create public (anonymous-access) projects. | |
+| **DisallowAadGuestUserPolicy** | Write | System.Boolean | Whether the Azure AD guest user policy is disallowed. | |
+| **EnableOAuthAuthentication** | Write | System.Boolean | Whether OAuth authentication is enabled for third-party applications. | |
+| **EnableSSHAuthentication** | Write | System.Boolean | Whether SSH authentication is enabled for Git operations. | |
 | **Ensure** | Write | Ensure | | `Present`, `Absent` |
 | **LookupResult** | Read | System.Collections.Hashtable | | |
 
 ## Description
 
-
+This resource manages organization-level security and access settings in Azure DevOps. These
+settings affect the entire organization and should be managed carefully. Only one instance of
+this resource should be configured per organization.
 
 ## Examples
 

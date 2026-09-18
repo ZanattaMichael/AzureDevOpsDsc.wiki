@@ -2,17 +2,18 @@
 
 | Parameter | Attribute | DataType | Description | Allowed Values |
 | --- | --- | --- | --- | --- |
-| **ProjectName** | Key | System.String | | |
-| **EnvironmentName** | Required | System.String | | |
-| **GroupName** | Required | System.String | | |
+| **ProjectName** | Key | System.String | The name of the Azure DevOps project. This property is mandatory and serves as a key property for the resource. | |
+| **EnvironmentName** | Required | System.String | The name of the pipeline environment. This is a key property. | |
+| **GroupName** | Required | System.String | The name of the group to grant permissions to. This is a key property. Use the format [ProjectName]\GroupName. | |
 | **Ensure** | Write | Ensure | | `Present`, `Absent` |
-| **isInherited** | Write | System.Boolean | | |
+| **isInherited** | Write | System.Boolean | Whether permissions are inherited. Defaults to $true. | |
 | **Permissions** | Write | System.Collections.Hashtable[] | | |
 | **LookupResult** | Read | System.Collections.Hashtable | | |
 
 ## Description
 
-
+This resource manages security permissions on Azure DevOps pipeline environments, controlling
+which groups or users can view, use, or administer specific environments.
 
 ## Examples
 

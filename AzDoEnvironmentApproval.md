@@ -2,19 +2,21 @@
 
 | Parameter | Attribute | DataType | Description | Allowed Values |
 | --- | --- | --- | --- | --- |
-| **ProjectName** | Key | System.String | | |
+| **ProjectName** | Key | System.String | The name of the Azure DevOps project. This property is mandatory and serves as a key property for the resource. | |
 | **Approvers** | Required | System.String[] | | |
-| **EnvironmentName** | Required | System.String | | |
-| **AllowApproverToSelf** | Write | System.Boolean | | |
+| **EnvironmentName** | Required | System.String | The name of the pipeline environment. This is a key property. | |
+| **AllowApproverToSelf** | Write | System.Boolean | Whether the user who triggered the pipeline can approve their own deployment. Defaults to $false. | |
 | **Ensure** | Write | Ensure | | `Present`, `Absent` |
-| **Instructions** | Write | System.String | | |
-| **RequiredApproverCount** | Write | System.UInt32 | | |
-| **TimeoutInMinutes** | Write | System.UInt32 | | |
+| **Instructions** | Write | System.String | Instructions shown to approvers. Optional. | |
+| **RequiredApproverCount** | Write | System.UInt32 | The minimum number of approvals required. Defaults to 1. | |
+| **TimeoutInMinutes** | Write | System.UInt32 | How long the approval check waits before timing out. Defaults to 43200 (30 days). | |
 | **LookupResult** | Read | System.Collections.Hashtable | | |
 
 ## Description
 
-
+This resource configures approval gates on Azure DevOps pipeline environments. When an approval
+check is configured, deployments to that environment will pause until the required number of
+approvers have approved the deployment.
 
 ## Examples
 

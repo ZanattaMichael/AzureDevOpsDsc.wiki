@@ -2,15 +2,17 @@
 
 | Parameter | Attribute | DataType | Description | Allowed Values |
 | --- | --- | --- | --- | --- |
-| **ProjectName** | Key | System.String | | |
-| **EnvironmentName** | Required | System.String | | |
-| **Description** | Write | System.String | | |
+| **ProjectName** | Key | System.String | The name of the Azure DevOps project. This property is mandatory and serves as a key property for the resource. | |
+| **EnvironmentName** | Required | System.String | The name of the pipeline environment. This is a key property. | |
+| **Description** | Write | System.String | An optional description for the environment. | |
 | **Ensure** | Write | Ensure | | `Present`, `Absent` |
 | **LookupResult** | Read | System.Collections.Hashtable | | |
 
 ## Description
 
-
+This resource manages pipeline environments in Azure DevOps. Environments represent deployment
+targets (e.g., Development, Staging, Production) and can be configured with approval gates and
+checks using the AzDoEnvironmentApproval and AzDoCheckConfiguration resources.
 
 ## Examples
 

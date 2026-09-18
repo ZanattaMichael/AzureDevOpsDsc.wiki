@@ -13,4 +13,52 @@ The AzDoUserEntitlement resource adds and removes users from an Azure DevOps org
 their access level (account license type) via the Member Entitlement Management API. It inherits
 Test()/Set() from the AzDevOpsDscResourceBase class.
 
+## Examples
+
+### Example 1
+
+This example adds a user to the organization with a Basic access level.
+
+Adding a user consumes a license. For licensing at scale, prefer AzDoGroupEntitlement,
+which applies an access level to every member of a group.
+
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoUserEntitlement 'JaneBasic'
+        {
+            Ensure             = 'Present'
+            UserPrincipalName  = 'jane@contoso.com'
+            AccountLicenseType = 'express'
+        }
+    }
+}
+```
+
+### Example 2
+
+This example removes a user from the organization, releasing their license.
+
+A user also covered by a group licensing rule may retain access through that rule.
+
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoUserEntitlement 'RemoveJane'
+        {
+            Ensure            = 'Absent'
+            UserPrincipalName = 'jane@contoso.com'
+        }
+    }
+}
+```
+
 
