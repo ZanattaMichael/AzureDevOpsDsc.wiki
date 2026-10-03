@@ -10,6 +10,8 @@
 | **Data** | Write | System.Collections.Hashtable | A hashtable of additional data parameters specific to the connection type. | |
 | **Description** | Write | System.String | An optional description for the service connection. | |
 | **Ensure** | Write | Ensure | | `Present`, `Absent` |
+| **SharedNameOverrides** | Write | System.Collections.Hashtable | Optional hashtable of ProjectName -> the name the service connection is shown under in that project, e.g. @{ Fabrikam = 'shared-azure-sub' }. Only consulted for projects named in SharedWithProjects; the owning project's reference always uses ConnectionName. | |
+| **SharedWithProjects** | Write | System.String[] | Additional projects, beyond ProjectName, that the service connection is also shared with. Compared only when the configuration states it, so a connection shared by hand outside this resource is left alone. Add and remove drift against the live 'serviceEndpointProjectReferences' is detected and corrected by Set. | |
 | **LookupResult** | Read | System.Collections.Hashtable | | |
 
 ## Description

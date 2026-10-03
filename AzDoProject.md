@@ -4,7 +4,7 @@
 | --- | --- | --- | --- | --- |
 | **ProjectName** | Key | System.String | The name of the Azure DevOps project. | |
 | **Ensure** | Write | Ensure | | `Present`, `Absent` |
-| **ProcessTemplate** | Write | System.String | The process template for the project. Valid values are 'Agile', 'Scrum', 'CMMI', and 'Basic'. | `Agile`, `Scrum`, `CMMI`, `Basic` |
+| **ProcessTemplate** | Write | System.String | The process template for the project. Accepts any process name available in the organization, including the built-in system processes ('Agile', 'Scrum', 'CMMI', 'Basic') and any inherited process created from them. Unknown names are rejected at apply time against the live process list. Changing this on an existing project (via Set) is only permitted when the current and desired processes share the same system-process ancestor (for example, moving between a system process and one of its inherited children, or between two inherited children of the same parent) - Azure DevOps does not allow migrating a project across unrelated process families. | |
 | **ProjectDescription** | Write | System.String | The description of the Azure DevOps project. | |
 | **SourceControlType** | Write | System.String | The type of source control for the project. Valid values are 'Git' and 'Tfvc'. | `Git`, `Tfvc` |
 | **Visibility** | Write | System.String | The visibility of the project. Valid values are 'Public' and 'Private'. | `Public`, `Private` |

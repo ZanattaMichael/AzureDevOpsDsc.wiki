@@ -6,6 +6,7 @@
 | **TeamName** | Required | System.String | The name of the team whose settings are managed. This property is mandatory. | |
 | **AreaPaths** | Write | System.String[] | | |
 | **BacklogIterationPath** | Write | System.String | The backlog iteration path for the team. | |
+| **BacklogVisibilities** | Write | System.Collections.Hashtable | Which backlog levels the team's backlogs and boards show, as a hashtable of backlog category reference name to boolean, e.g. @{ 'Microsoft.EpicCategory' = $true; 'Microsoft.FeatureCategory' = $false }. Only the categories present in this hashtable are compared and applied; any category the configuration does not mention is left at whatever the team currently has. | |
 | **BugsBehavior** | Write | System.String | How bugs are shown on backlogs and boards. Valid values are asRequirements, asTasks and off. | ``, `asRequirements`, `asTasks`, `off` |
 | **DefaultAreaPath** | Write | System.String | The default area path for the team. | |
 | **DefaultIterationPath** | Write | System.String | The default iteration path for new work items. | |
