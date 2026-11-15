@@ -1,5 +1,6 @@
 ﻿### Commands
 
+- [Assert-AzDoCachePathIsPrivate](Assert‑AzDoCachePathIsPrivate)
 - [Assert-BoundParameter](Assert‑BoundParameter)
 - [Assert-ElevatedUser](Assert‑ElevatedUser)
 - [Assert-IPAddress](Assert‑IPAddress)
