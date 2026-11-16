@@ -1,4 +1,4 @@
-![alt](./assets/logo/wordmark-banner.svg)
+![alt](https://github.com/ZanattaMichael/AzureDevOpsDsc/blob/main/assets/logo/wordmark-banner.svg)
 
 # Welcome to the AzureDevOpsDscNative wiki
 
