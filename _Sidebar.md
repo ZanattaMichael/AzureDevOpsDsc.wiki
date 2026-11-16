@@ -29,8 +29,6 @@
 - [Get-AzDevOpsServicesApiUri](Get‑AzDevOpsServicesApiUri)
 - [Get-AzDevOpsServicesUri](Get‑AzDevOpsServicesUri)
 
-![alt](https://github.com/ZanattaMichael/AzureDevOpsDsc/blob/main/assets/logo/converge-icon-128.png)
-
 ### Resources
 
 - [AzDoAgentPool](AzDoAgentPool)
