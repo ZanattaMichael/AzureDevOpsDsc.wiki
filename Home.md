@@ -1,3 +1,5 @@
+![alt](assets/logo/wordmark-banner.svg)
+
 # Welcome to the AzureDevOpsDscNative wiki
 
 <sup>*AzureDevOpsDscNative v#.#.#*</sup>
