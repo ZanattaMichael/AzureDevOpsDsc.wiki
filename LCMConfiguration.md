@@ -1,154 +1,174 @@
 # Pipeline Runner Configuration (Dsc.PipelineRunner)
 
-**AzureDevOpsDscNative** gives you the DSC *resources* (`AzDoProject`, `AzDoGitPermission`, etc.). To actually run those resources at scale — across many projects, with reusable policy, dependency ordering, and conditional logic — you use the companion project **[Dsc.PipelineRunner](https://github.com/ZanattaMichael/Dsc.PipelineRunner)**, a custom pipeline runner designed to execute DSC configurations within CI/CD pipelines, built on top of [Datum](https://github.com/gaelcolas/Datum) for configuration merging.
+AzureDevOpsDscNative provides the DSC resources. To apply them across many projects, with shared
+policy, ordering and conditions, use the companion project
+**[Dsc.PipelineRunner](https://github.com/ZanattaMichael/Dsc.PipelineRunner)**. It merges layered
+YAML configuration with [Datum](https://github.com/gaelcolas/Datum), orders the resources, and
+runs each one through DSC v2 (`Invoke-DscResource`) or DSC v3 (`dsc`).
 
-This page explains how the two projects fit together and how to structure a configuration. It is a summary of `Dsc.PipelineRunner`'s own README — for anything not covered here, refer to that repository directly, as it is the source of truth for the pipeline runner.
+The runner is a separate project with its own releases, and it is not specific to Azure DevOps.
+This page covers how the two fit together. For everything about the runner itself, its
+[wiki](https://github.com/ZanattaMichael/Dsc.PipelineRunner/wiki) is the source of truth.
 
-## How it fits together
-
-```
-Dsc.PipelineRunner (this page)     AzureDevOpsDscNative (rest of this wiki)
-──────────────────────────────    ──────────────────────────────────────
-Datum-merged YAML configs   ──►    DSC resources (AzDoProject, AzDoGitPermission, ...)
-Pipeline Rules (validation) ──►    applied against your Azure DevOps org
-dependsOn / condition logic
-```
-
-Datum merges layered YAML configuration stubs (organization policy → project-area policy → per-project overrides) into one resolved configuration per project. The runner then loads that resolved configuration, runs validation/formatting rules against it, orders resources by their `dependsOn` graph, and invokes each DSC resource in turn.
-
-## Configuration directory layout
-
-A `Datum.yml` at the root of your configuration repo defines the merge precedence and versioning. From the real example shipped in `Dsc.PipelineRunner`'s `Example Configuration/Datum.yml`:
-
-```yaml
-ResolutionPrecedence:
-  - Projects\$($Node.ProjectPresence)\$($Node.Project)
-  - ProjectPolicies\ProjectGitRepositories
-  - ProjectPolicies\ProjectGroups
-  - ProjectPolicies\Project
-  - OrganizationPolicies\OrganizationGroups
-  - OrganizationPolicies\Organization
-
-DatumHandlersThrowOnError: true
-default_lookup_options: MostSpecific
-
-LCMConfigSettings:
-  ConfigurationVersion: 0.1
-  AZDOLCMVersion: 0.1
-  DSCResourceVersion: 2.0
-
-lookup_options:
-  variables:
-    merge_hash_array: deep
-  resources:
-    merge_hash_array: UniqueKeyValTuples
-    merge_options:
-      tuple_keys:
-        - name
-```
-
-**Lower-level configuration wins on conflict.** Organization-wide policy sits at the top of the precedence list (highest/loosest level); per-project files sit at the bottom and override anything above them for that project.
-
-The example repository's directory layout:
-
-- `Example Configuration/OrganizationPolicies/` — org-wide settings (`Organization.yml`, `OrganizationGroups.yml`)
-- `Example Configuration/ProjectPolicies/` — reusable policy applied to every project (`Project.yml`, `ProjectGroups.yml`, `ProjectGitRepositories.yml`)
-- `Example Configuration/Projects/Present/` and `Example Configuration/Projects/Absent/` — one YAML file per project, keyed by its desired presence state (e.g. `Magenta.yml`, `Blue.yml`)
-
-A real per-project resource block (from `Projects/Present/Magenta.yml`), showing how an `AzDoGitPermission` resource is declared with variables, a `dependsOn` chain, and an ACE list:
-
-```yaml
-- name: Configuration Git Permissions
-  type: AzureDevOpsDsc/AzDoGitPermission
-  dependsOn:
-    - AzureDevOpsDsc/AzDoGitRepository/Configuration Git Repository
-    - AzureDevOpsDsc/AzDoProjectGroup/CON Readers
-    - AzureDevOpsDsc/AzDoProjectGroup/CON Board Administrators
-  properties:
-    ProjectName: $ProjectName
-    RepositoryName: $ProjectRepositoryName
-    isInherited: false
-    Permissions:
-      - Identity: '[$ProjectName]\$ProjectGroups_Role_CONReaders'
-        Permission:
-          Read: "Allow"
-      - Identity: '[$ProjectName]\$ProjectGroups_Role_CONContributors'
-        Permission:
-          Read: "Allow"
-          Contribute: "Allow"
-          CreateBranch: "Allow"
-          PullRequestContribute: "Allow"
-```
-
-Note the `type:` value is `AzureDevOpsDsc/<ResourceName>` and `name:` becomes part of the dependency-graph key referenced by other resources' `dependsOn` (`AzureDevOpsDsc/<ResourceName>/<name>`).
-
-## Runner features available on every resource
-
-- **`dependsOn`** — orders execution; a resource only runs after everything it depends on has completed.
-- **`condition`** — a PowerShell expression evaluated before the resource runs; if it evaluates `$true` **the resource is skipped**. Example: `condition: $ProjectWorkBoardsStatus -eq 'enabled'`.
-- **`postExecutionScript`** — a script block run after the resource executes (success or failure), e.g. to call `Stop-TaskProcessing` and halt the rest of the run.
-- **Calculated properties** — any property value can be a PowerShell subexpression, e.g. `Ensure: $( if ([string]::IsNullOrEmpty($Project_Ensure)) { 'Present' } else { $Project_Ensure } )`.
-- **Custom variables** — declared in a `variables:` block per file and referenced with `$VariableName` inside `properties:`.
-
-## Pipeline Rules
-
-Modular scripts under `Pipeline Rules/` in the `Dsc.PipelineRunner` repo validate and format the merged configuration before anything is applied:
-
-- `Pipeline Rules/PreParse/Test-CircularReferences.ps1` — fails the run if `dependsOn` forms a cycle.
-- `Pipeline Rules/PreParse/Test-ResourcesForIncorrectProperties.ps1` — validates resource properties against the documented spec for that resource type; errors block the run.
-- `Pipeline Rules/Custom/Sort-DependsOn.ps1` — orders resources by their `dependsOn` graph. This one is mandatory and cannot be bypassed.
-- `Pipeline Rules/Format/` — formatting rules (empty by default in the example repo; extend as needed).
-
-These are plain PowerShell scripts, so you can add your own alongside them if your organization needs additional pre-flight checks.
-
-## Running the Pipeline Runner: `Invoke-DscPipelineRunner`
-
-The entry point is the `Invoke-DscPipelineRunner` cmdlet, exported by the `Dsc.PipelineRunner` module. Parameters:
-
-| Parameter | Required | Notes |
-|---|---|---|
-| `AzureDevopsOrganizationName` | Yes | Target Azure DevOps organization name |
-| `exportConfigDir` | Yes | Existing directory where Datum writes its compiled configuration |
-| `ConfigurationSourcePath` | Yes | A URL (cloned automatically) or a local directory path containing the Datum configuration |
-| `JITToken` | Yes | Just-in-time access token |
-| `Mode` | Yes | `'Test'` (default) or `'Set'` — `Test` validates without applying, `Set` applies |
-| `AuthenticationType` | No | `'ManagedIdentity'` (default) or `'PAT'` |
-| `PATToken` | Only if `AuthenticationType='PAT'` | Must be a 52-character alphanumeric PAT |
-| `ReportPath` | No | Directory to write a report to |
+## Install
 
 ```powershell
-Invoke-DscPipelineRunner `
-    -AzureDevopsOrganizationName 'MyOrg' `
-    -exportConfigDir 'C:\Configs' `
-    -ConfigurationSourcePath 'https://dev.azure.com/MyOrg/_git/MyPipelineRunnerConfigRepo' `
-    -JITToken $jitToken `
-    -Mode 'Set' `
-    -AuthenticationType 'ManagedIdentity'
+Install-PSResource -Name Dsc.PipelineRunner
+Install-PSResource -Name AzureDevOpsDscNative
 ```
 
-Internally, `Invoke-DscPipelineRunner`:
-1. Requires the `AZDODSC_CACHE_DIRECTORY` environment variable to be set (throws immediately if it isn't — see the [Authentication](Authentication) page for what lives in that directory).
-2. Clones `ConfigurationSourcePath` if it's a URL, or uses it directly if it's a local directory.
-3. Compiles the Datum configuration into `exportConfigDir` via `Build-DatumConfiguration`.
-4. Establishes the Azure DevOps authentication provider (PAT or Managed Identity) via `New-AzDoAuthenticationProvider`.
-5. Runs the Pipeline Rules and applies/tests the resulting resources in dependency order.
+Azure DevOps support is opt-in in the runner: it does not install this module for you. Install
+both where the run happens.
 
-## Setting up a self-hosted agent to run the pipeline runner
+## Connecting the runner to Azure DevOps
 
-From `Dsc.PipelineRunner`'s own setup instructions:
+The runner signs in to Azure DevOps through its `AzureDevOps` connect action, which calls
+`New-AzDoAuthenticationProvider` for you.
 
-1. Clone `Dsc.PipelineRunner` onto the agent (or a path it can reach), and lay out your Datum configuration directory following the precedence guidance above — put organization-wide policy at the top, project-specific overrides at the bottom, and keep per-project YAML changes minimal to avoid "snowflake" projects.
-2. Store the configuration source in your normal source control, so it's versioned and auditable like any other infrastructure config.
-3. Set up a self-hosted Azure DevOps agent ([Microsoft's agent docs](https://learn.microsoft.com/en-us/azure/devops/pipelines/agents/agents?view=azure-devops)) to run the LCM.
-   - If using **Managed Identity via Azure Arc**, run the Agent Pool service under an administrator account, and add the Arc machine's identity to the **Project Collection Administrators** group (or grant it equivalent namespace-level permissions for whatever it needs to manage — see [Permissions & ACLs](Permissions)).
-   - If using **Managed Identity on an Azure VM**, enable the VM's managed identity per [Microsoft's managed identity docs](https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/overview), then grant it Azure DevOps permissions the same way.
-   - If using a **PAT**, create a service identity in Azure DevOps and generate its PAT for the pipeline to consume.
-4. Install the modules listed under `RequiredModules` in the `Dsc.PipelineRunner` module manifest on the agent (`PSDesiredStateConfiguration`, `powershell-yaml`, `AzureDevOpsDsc.Common`, `AzureDevOpsDsc`, `datum`, plus anything else listed there for your version) with `Install-Module -Name <ModuleName>`, and confirm with `Get-Module -ListAvailable -Name <ModuleName>`.
-5. Keep the configuration version settings in `Datum.yml` (such as `ConfigurationVersion` and `DSCResourceVersion`) aligned with the module versions you have installed — the runner rejects a configuration whose declared versions don't match.
-6. Run with `Mode = 'Test'` first in your pipeline to validate the configuration compiles and applies cleanly without making changes, watch for runtime errors, then switch to `Mode = 'Set'` to apply for real.
+```powershell
+Import-Module Dsc.PipelineRunner
+
+Invoke-DscRunner -ConfigurationSourcePath 'C:\config' `
+    -Connect AzureDevOps `
+    -ConnectContext @{ OrganizationName = 'contoso'; AuthenticationType = 'ManagedIdentity' } `
+    -Mode Test
+```
+
+| `ConnectContext` key | Meaning |
+|---|---|
+| `OrganizationName` | The organization name. Required. |
+| `AuthenticationType` | `ManagedIdentity` (the default) or `PAT`. |
+| `PATToken` | The personal access token, when `AuthenticationType` is `PAT`. |
+
+`-Mode Test` reports drift and `-Mode Set` applies. `-Engine DscV2` (the default) uses
+`Invoke-DscResource`, and `-Engine DscV3` drives `dsc`.
+
+Set `AZDODSC_CACHE_DIRECTORY` before the run. The connect action signs this module in, and
+sign-in needs that variable. See [Authentication](Authentication#before-you-sign-in).
+
+> **Personal access tokens and module 2.0.** At the time 2.0 was released, the runner's
+> `AzureDevOps` connect action and `Invoke-DscPipelineRunner` passed the token with the plain-text
+> `-PersonalAccessToken` parameter, which 2.0 removed. Until the runner is updated, use managed
+> identity through the runner, or sign in yourself with `New-AzDoAuthenticationProvider` and run
+> `Invoke-DscRunner` without `-Connect AzureDevOps`. See [Upgrading to 2.0](Upgrading-to-2.0).
+
+To use another sign-in method (service principal, certificate, workload identity federation),
+sign in yourself first and run `Invoke-DscRunner` without `-Connect`:
+
+```powershell
+New-AzDoAuthenticationProvider -OrganizationName 'contoso' -TenantId $tenantId -ClientId $clientId -useGitHubActionsOIDC
+Invoke-DscRunner -ConfigurationSourcePath './config' -Mode Set
+```
+
+### `Invoke-DscPipelineRunner`
+
+`Invoke-DscPipelineRunner` is the runner's older, Azure DevOps-flavoured entry point, kept for
+existing pipelines. New work should use `Invoke-DscRunner`.
+
+```powershell
+$env:PIPELINERUNNER_CACHE_DIRECTORY = 'C:\Datum\Cache'
+
+Invoke-DscPipelineRunner `
+    -AzureDevopsOrganizationName 'contoso' `
+    -ExportConfigDir 'C:\Datum\DSCOutput' `
+    -ConfigurationSourcePath 'https://dev.azure.com/contoso/Platform/_git/Configuration' `
+    -JITToken $env:SYSTEM_ACCESSTOKEN `
+    -Mode Test
+```
+
+Its parameters have changed. If you are updating an older pipeline:
+
+- `-AuthenticationType` was removed. Passing `-PATToken` selects a personal access token, and
+  leaving it out uses the managed identity.
+- `-Mode` and `-JITToken` are optional. `-Mode` defaults to `Test`.
+- `-ExportConfigDir` must be an existing directory.
+- A cache directory variable must be set. `PIPELINERUNNER_CACHE_DIRECTORY` is preferred, and
+  `AZDODSC_CACHE_DIRECTORY` is still accepted.
+
+## Running from a pipeline
+
+[Dsc.PipelineRunnerActions](https://github.com/ZanattaMichael/Dsc.PipelineRunnerActions) packages
+the runner as a step for GitHub Actions, Azure Pipelines, GitLab, CircleCI and Jenkins, so you do
+not have to script the install and the call. For a self-hosted Azure DevOps agent, including the
+identity the agent runs as, see the runner's
+[Azure DevOps agent guide](https://github.com/ZanattaMichael/Dsc.PipelineRunner/blob/main/docs/azure-devops-self-hosted-agent.md).
+
+## Writing resources
+
+A resource in a runner configuration names this module in its `type`:
+
+```yaml
+parameters: {}
+
+variables:
+  ProjectName: Contoso
+  ProjectDescription: Managed by DSC
+
+resources:
+
+  - name: Project
+    type: AzureDevOpsDscNative/AzDoProject
+    properties:
+      ProjectName: $ProjectName
+      ProjectDescription: $ProjectDescription
+      Visibility: Private
+      SourceControlType: Git
+      ProcessTemplate: Agile
+
+  - name: Project Services
+    type: AzureDevOpsDscNative/AzDoProjectServices
+    dependsOn:
+      - AzureDevOpsDscNative/AzDoProject/Project
+    properties:
+      ProjectName: $ProjectName
+      BuildPipelines: disabled
+```
+
+- **`type`** is `AzureDevOpsDscNative/<ResourceName>`. Configurations written for the module's
+  old name, `AzureDevOpsDsc/<ResourceName>`, need updating.
+- **`name`** identifies the instance. Other resources refer to it in `dependsOn` as
+  `AzureDevOpsDscNative/<ResourceName>/<name>`.
+- **`properties`** are the resource's own properties, as listed on each resource page in this
+  wiki. Every resource page has a runner example.
+
+The runner adds its own keys to a resource. Its wiki documents each one:
+
+| Key | Purpose |
+|---|---|
+| `dependsOn`, `notify` | Ordering between resources. |
+| `preCondition` | Skips the resource when the expression is false. `condition` is a deprecated alias. |
+| `postCondition` | Fails the resource when the expression is false after it ran. |
+| `preExecutionScript`, `postExecutionScript` | PowerShell run around the resource. Off unless `AllowExecutionScripts: true` is set in `PipelineRunnerSettings`. |
+
+See [Resource Properties](https://github.com/ZanattaMichael/Dsc.PipelineRunner/wiki/Resource-Properties)
+and [Composite Resources](https://github.com/ZanattaMichael/Dsc.PipelineRunner/wiki/Composite-Resources).
+
+## The configuration repository
+
+A runner configuration is a directory with a `Datum.yml` at its root. `Datum.yml` sets the order
+in which layers are merged and carries the `PipelineRunnerSettings` block: the configuration
+version, the runner version it targets, and the engine.
+
+```yaml
+PipelineRunnerSettings:
+  ConfigurationVersion: 0.5
+  PipelineRunnerVersion: 1.1.0
+  Engine: DscV2
+```
+
+Older configurations used a block named `LCMConfigSettings` with an `AZDOLCMVersion` key. The
+runner now reads `PipelineRunnerSettings`.
+
+The runner repository has a complete
+[example configuration](https://github.com/ZanattaMichael/Dsc.PipelineRunner/tree/main/Example%20Configuration)
+for Azure DevOps, with organization policy, project policy and per-project files. See also
+[Configuration Repository Layout](https://github.com/ZanattaMichael/Dsc.PipelineRunner/wiki/Configuration-Repository-Layout),
+[PipelineRunnerSettings](https://github.com/ZanattaMichael/Dsc.PipelineRunner/wiki/PipelineRunnerSettings)
+and [Getting Started](https://github.com/ZanattaMichael/Dsc.PipelineRunner/wiki/Getting-Started).
 
 ## See also
 
-- [Permissions & ACLs](Permissions) — the permission resources you'll most often see driven from pipeline runner configuration, plus a `Dsc.PipelineRunner` YAML example for each
-- [Authentication](Authentication) — how `AZDODSC_CACHE_DIRECTORY` / `ModuleSettings.clixml` and the runner's own auth provider relate
-- [Dsc.PipelineRunner repository](https://github.com/ZanattaMichael/Dsc.PipelineRunner) — source of truth for anything not covered here
+- [Authentication](Authentication): signing this module in, and what the cache folder holds.
+- [Permissions & ACLs](Permissions): the permission resources most often driven from a runner
+  configuration.
+- [Using the module with DSC v3](DscV3): what the runner's DSC v3 engine relies on.

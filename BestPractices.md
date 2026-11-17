@@ -1,627 +1,88 @@
-# Best Practices Guide
-
-This guide provides best practices and recommendations for using AzureDevOpsDscNative effectively in production environments.
-
-## Table of Contents
-
-1. [Configuration Management](#configuration-management)
-2. [Security Best Practices](#security-best-practices)
-3. [Performance Optimization](#performance-optimization)
-4. [Error Handling & Troubleshooting](#error-handling--troubleshooting)
-5. [Large-Scale Deployments](#large-scale-deployments)
-6. [Testing & Validation](#testing--validation)
-7. [Maintenance & Updates](#maintenance--updates)
-
-## Configuration Management
-
-### 1. Organize Configurations by Environment
-
-Separate configurations for different environments:
-
-```powershell
-# Structure example
-.
-├── Configurations
-│   ├── Dev
-│   │   ├── BaseConfig.ps1
-│   │   └── Services.ps1
-│   ├── Staging
-│   │   ├── BaseConfig.ps1
-│   │   └── Services.ps1
-│   └── Production
-│       ├── BaseConfig.ps1
-│       └── Services.ps1
-├── Common
-│   └── SharedFunctions.ps1
-└── Deploy.ps1
-```
-
-### 2. Use Configuration Data Files
-
-Separate data from configuration logic:
-
-```powershell
-# ConfigurationData.psd1
-@{
-    AllNodes = @(
-        @{
-            NodeName = 'localhost'
-            Environment = 'Production'
-            OrganizationName = 'ProdOrg'
-            Projects = @(
-                @{ Name = 'Project1'; Template = 'Agile' }
-                @{ Name = 'Project2'; Template = 'Scrum' }
-            )
-        }
-    )
-}
-
-# Configuration.ps1
-Configuration DeployAzureDevOps {
-    Param([hashtable]$ConfigurationData)
-    
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-    
-    Node $AllNodes.NodeName {
-        foreach ($project in $Node.Projects) {
-            AzDoProject "Project_$($project.Name)" {
-                Ensure              = 'Present'
-                ProjectName         = $project.Name
-                ProcessTemplate     = $project.Template
-                SourceControlType   = 'Git'
-                Visibility          = 'Private'
-            }
-        }
-    }
-}
-
-# Usage
-$data = Import-PowerShellDataFile -Path ConfigurationData.psd1
-DeployAzureDevOps -ConfigurationData $data
-```
-
-### 3. Implement Idempotency Correctly
-
-Ensure configurations are idempotent (safe to run multiple times):
-
-```powershell
-# Good: Idempotent
-Configuration IdempotentConfig {
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-    
-    Node localhost {
-        AzDoProject 'MyProject' {
-            Ensure              = 'Present'
-            ProjectName         = 'MyProject'
-            SourceControlType   = 'Git'
-            ProcessTemplate     = 'Agile'
-            Visibility          = 'Private'
-        }
-        
-        # This will only be applied if project is present
-        AzDoProjectGroup 'ProjectAdmins' {
-            Ensure              = 'Present'
-            ProjectName         = 'MyProject'
-            GroupName           = 'Project Admins'
-            DependsOn           = '[AzDoProject]MyProject'
-        }
-    }
-}
-
-# Bad: Not idempotent - will fail if run twice
-Configuration NonIdempotent {
-    Node localhost {
-        Script CreateProject {
-            SetScript = {
-                # Direct API call without idempotence checking
-            }
-        }
-    }
-}
-```
-
-### 4. Use DependsOn for Resource Ordering
-
-Explicitly define resource dependencies:
-
-```powershell
-Configuration WithDependencies {
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-    
-    Node localhost {
-        # Create project first
-        AzDoProject 'MyProject' {
-            Ensure              = 'Present'
-            ProjectName         = 'MyProject'
-            SourceControlType   = 'Git'
-            ProcessTemplate     = 'Agile'
-            Visibility          = 'Private'
-        }
-        
-        # Create repo only after project exists
-        AzDoGitRepository 'MainRepo' {
-            Ensure              = 'Present'
-            ProjectName         = 'MyProject'
-            RepositoryName      = 'MainRepository'
-            DependsOn           = '[AzDoProject]MyProject'
-        }
-        
-        # Configure permissions only after repo exists
-        AzDoGitPermission 'RepoAccess' {
-            RepositoryName      = 'MainRepository'
-            ProjectName         = 'MyProject'
-            IdentityName        = 'Project Admins'
-            PermissionName      = 'Contribute'
-            Allow               = $true
-            DependsOn           = '[AzDoGitRepository]MainRepo'
-        }
-    }
-}
-```
-
-### 5. Version Your Configurations
-
-Use version control for all configurations:
-
-```powershell
-# Version configuration files
-git tag -a v1.0.0 -m "Initial DSC configuration"
-
-# Document changes
-<#
-v1.0.0 - Initial Release
-  - Basic project setup
-  - Team management
-  - Repository configuration
-
-v1.1.0 - Added Pipeline Support
-  - Pipeline creation
-  - Environment management
-  - Check configuration
-#>
-```
-
-## Security Best Practices
-
-### 1. Never Hardcode Credentials
-
-```powershell
-# Bad: Credentials in configuration
-Configuration BadCredentials {
-    Node localhost {
-        # NEVER DO THIS
-        $token = 'your-pat-token-hardcoded'
-    }
-}
-
-# Good: Use secure storage
-Configuration GoodCredentials {
-    Node localhost {
-        # Retrieve from secure storage
-        $token = Get-Secret -Name 'AzureDevOpsPAT' -AsPlainText
-    }
-}
-```
-
-### 2. Use PsDscRunAsCredential for Sensitive Operations
-
-```powershell
-Configuration SecureExecution {
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-    
-    Node localhost {
-        # Run with specific credential
-        AzDoProject 'MyProject' {
-            Ensure                 = 'Present'
-            ProjectName            = 'MyProject'
-            SourceControlType      = 'Git'
-            ProcessTemplate        = 'Agile'
-            Visibility             = 'Private'
-            PsDscRunAsCredential   = $credential
-        }
-    }
-}
-```
-
-### 3. Implement Role-Based Access Control (RBAC)
-
-```powershell
-Configuration RBACSetup {
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-    
-    Node localhost {
-        # Create role-specific groups
-        AzDoOrganizationGroup 'Developers' {
-            Ensure              = 'Present'
-            GroupName           = 'Developers'
-            GroupDescription    = 'Development team members'
-        }
-        
-        AzDoOrganizationGroup 'Admins' {
-            Ensure              = 'Present'
-            GroupName           = 'Admins'
-            GroupDescription    = 'Azure DevOps administrators'
-        }
-        
-        # Assign minimal required permissions
-        AzDoGroupPermission 'DeveloperPermissions' {
-            GroupName           = 'Developers'
-            PermissionName      = 'Create Repository'
-            Allow               = $true
-            DependsOn           = '[AzDoOrganizationGroup]Developers'
-        }
-        
-        AzDoGroupPermission 'AdminPermissions' {
-            GroupName           = 'Admins'
-            PermissionName      = 'Administer'
-            Allow               = $true
-            DependsOn           = '[AzDoOrganizationGroup]Admins'
-        }
-    }
-}
-```
-
-### 4. Audit and Monitor Configuration Changes
-
-```powershell
-# Enable DSC logging
-Enable-DscDebug -Force
-
-# Check configuration status
-Get-DscConfigurationStatus -All
-
-# Review compliance
-Get-DscConfigurationStatus | Where-Object Type -eq 'Consistency'
-```
-
-### 5. Implement Least Privilege
-
-```powershell
-Configuration LeastPrivilege {
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-    
-    Node localhost {
-        # Grant only necessary permissions
-        AzDoGitPermission 'ReadOnlyAccess' {
-            RepositoryName      = 'MainRepository'
-            ProjectName         = 'MyProject'
-            IdentityName        = 'Readers'
-            PermissionName      = 'GenericRead'
-            Allow               = $true
-        }
-        
-        AzDoGitPermission 'ContributorAccess' {
-            RepositoryName      = 'MainRepository'
-            ProjectName         = 'MyProject'
-            IdentityName        = 'Contributors'
-            PermissionName      = 'Contribute'
-            Allow               = $true
-        }
-    }
-}
-```
-
-## Performance Optimization
-
-### 1. Batch Related Resources
-
-Group related resource configurations:
-
-```powershell
-Configuration OptimizedBatching {
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-    
-    Node localhost {
-        # Create all projects together
-        $projects = @('Project1', 'Project2', 'Project3')
-        
-        foreach ($projectName in $projects) {
-            AzDoProject "Project_$projectName" {
-                Ensure              = 'Present'
-                ProjectName         = $projectName
-                SourceControlType   = 'Git'
-                ProcessTemplate     = 'Agile'
-                Visibility          = 'Private'
-            }
-        }
-    }
-}
-```
-
-### 2. Use Parallel Processing Where Appropriate
-
-```powershell
-# Configure independent resources in parallel
-Configuration ParallelConfiguration {
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-    
-    Node localhost {
-        # These can run in parallel (no dependencies)
-        AzDoProject 'Project1' {
-            Ensure              = 'Present'
-            ProjectName         = 'Project1'
-            SourceControlType   = 'Git'
-            ProcessTemplate     = 'Agile'
-            Visibility          = 'Private'
-        }
-        
-        AzDoProject 'Project2' {
-            Ensure              = 'Present'
-            ProjectName         = 'Project2'
-            SourceControlType   = 'Git'
-            ProcessTemplate     = 'Scrum'
-            Visibility          = 'Private'
-        }
-        
-        # These must wait for projects above (have dependencies)
-        AzDoGitRepository 'Repo1' {
-            Ensure              = 'Present'
-            ProjectName         = 'Project1'
-            RepositoryName      = 'Repository1'
-            DependsOn           = '[AzDoProject]Project1'
-        }
-    }
-}
-```
-
-### 3. Monitor Resource Performance
-
-```powershell
-# Measure configuration execution time
-$startTime = Get-Date
-$config | Start-DscConfiguration -Wait -Verbose
-$endTime = Get-Date
-
-Write-Host "Configuration took $($endTime - $startTime) to complete"
-```
-
-## Error Handling & Troubleshooting
-
-### 1. Implement Error Handling
-
-```powershell
-Configuration WithErrorHandling {
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-    
-    Node localhost {
-        AzDoProject 'MyProject' {
-            Ensure              = 'Present'
-            ProjectName         = 'MyProject'
-            SourceControlType   = 'Git'
-            ProcessTemplate     = 'Agile'
-            Visibility          = 'Private'
-            ErrorAction         = 'Stop'
-        }
-    }
-}
-
-# Execute with error handling
-try {
-    $config | Start-DscConfiguration -Wait -Verbose -ErrorAction Stop
-}
-catch {
-    Write-Error "DSC configuration failed: $_"
-    # Implement recovery logic
-}
-```
-
-### 2. Enable Verbose Logging
-
-```powershell
-# Enable verbose output for troubleshooting
-$config | Start-DscConfiguration -Wait -Verbose
-
-# Check DSC event log
-Get-WinEvent -LogName 'DSC/Operational' | Select-Object TimeCreated, Message | Out-GridView
-```
-
-### 3. Test Before Deploying
-
-```powershell
-Configuration TestConfiguration {
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-    
-    Node localhost {
-        # Your configuration here
-    }
-}
-
-# Test without applying changes
-Test-DscConfiguration -Path ./TestConfiguration -Verbose
-
-# Check what would change
-Compare-DscConfiguration -ReferenceConfiguration ./TestConfiguration
-```
-
-## Large-Scale Deployments
-
-For large-scale deployments across many projects and teams, the recommended approach is to use the
-companion **[Dsc.PipelineRunner](https://github.com/ZanattaMichael/Dsc.PipelineRunner)** — a custom
-pipeline runner designed to execute DSC configurations within CI/CD pipelines. It is built on
-[Datum](https://github.com/gaelcolas/Datum) and enables layered YAML configuration merging,
-dependency ordering, conditional logic, and organisation-wide policy enforcement without writing
-individual DSC configuration scripts per project.
-
-See the [Pipeline Runner Configuration](LCMConfiguration) wiki page for a full walkthrough and example
-directory layout. Example configurations are available in the
-[Dsc.PipelineRunner repository](https://github.com/ZanattaMichael/Dsc.PipelineRunner/tree/main/Example%20Configuration).
-
-### Basic LCM Invocation
-
-```powershell
-$params = @{
-    AzureDevopsOrganizationName = 'my-organization'
-    ConfigurationDirectory      = 'C:\Datum\DSCOutput\'
-    ConfigurationUrl            = 'https://my-config-repo/path'
-    AuthenticationType          = 'ManagedIdentity'
-    Mode                        = 'Set'
-    ReportPath                  = 'C:\Datum\DSCOutput\Reports'
-}
-
-Invoke-DscPipelineRunner @params
-```
-
-### Example Resource Stub (YAML)
-
-Resource configuration stubs are written in YAML and merged by Datum. Organisation-wide policy sits
-at the top of the merge precedence; per-project files override it.
-
-```yaml
-resources:
-  - name: Project
-    type: AzureDevOpsDscNative/AzDoProject
-    properties:
-      projectName: $ProjectName
-      projectDescription: $ProjectDescription
-      visibility: private
-      SourceControlType: Git
-      ProcessTemplate: Agile
-```
-
-### When to Use the LCM vs Direct DSC
-
-| Scenario | Use |
-|----------|-----|
-| Single project, small team | Direct `Invoke-DscResource` or DSC configuration script |
-| Multiple projects, shared policy | **Dsc.PipelineRunner** (recommended) |
-| CI/CD pipeline at org scale | **Dsc.PipelineRunner** with Managed Identity or Workload Identity |
-| One-off or exploratory changes | Direct `Invoke-DscResource` |
-
-## Testing & Validation
-
-### 1. Unit Testing DSC Resources
-
-```powershell
-# Create Pester tests for configurations
-Describe 'Azure DevOps DSC Configuration' {
-    It 'Should create project' {
-        # Mock the Azure DevOps API
-        Mock Get-DscResource { return $true }
-        
-        # Test your configuration
-        { MyConfiguration | Start-DscConfiguration -Wait } | Should -Not -Throw
-    }
-}
-
-# Run tests
-Invoke-Pester -Path .\ConfigurationTests.psd1 -Verbose
-```
-
-### 2. Integration Testing
-
-```powershell
-# Test against actual Azure DevOps instance
-Describe 'Azure DevOps Integration' {
-    It 'Should create and verify project' {
-        $config | Start-DscConfiguration -Wait
-        
-        # Verify the resource was created
-        Get-AzDoProject -ProjectName 'TestProject' | Should -Not -BeNullOrEmpty
-    }
-    
-    AfterAll {
-        # Clean up test resources
-        Remove-AzDoProject -ProjectName 'TestProject'
-    }
-}
-```
-
-## Maintenance & Updates
-
-### 1. Update Module Regularly
-
-```powershell
-# Check for module updates
-Find-Module AzureDevOpsDscNative | Select-Object Name, Version
-
-# Update to latest version
-Update-Module -Name AzureDevOpsDscNative
-
-# Verify update
-Get-Module AzureDevOpsDscNative -ListAvailable | Sort-Object Version
-```
-
-### 2. Document Configuration Changes
-
-```powershell
-# Keep detailed changelog
-<#
-CHANGELOG.md
-
-## [2.0.0] - 2025-01-15
-### Added
-- Support for new pipeline features
-- Environment permissions management
-
-### Changed
-- Updated authentication module
-- Improved error messages
-
-### Deprecated
-- Legacy authentication method
-
-### Fixed
-- Bug in permission assignment
-- Resource naming issue
-#>
-```
-
-### 3. Implement Configuration Drift Monitoring
-
-```powershell
-# Check for configuration drift
-Get-DscConfigurationStatus
-
-# Monitor compliance over time
-$status = Get-DscConfigurationStatus
-if ($status.ResourcesNotInDesiredState.Count -gt 0) {
-    Write-Warning "Configuration drift detected"
-    # Take corrective action
-    Start-DscConfiguration -Path ./Configuration -Wait
-}
-```
-
-### 4. Backup Configurations
-
-```powershell
-# Regular backups of configurations
-$backupPath = "C:\Backups\DSC\$(Get-Date -Format 'yyyyMMdd')"
-Copy-Item -Path 'C:\DSC\Configurations' -Destination $backupPath -Recurse
-
-# Version control
-git commit -m "Configuration backup $(Get-Date -Format 'yyyy-MM-dd')"
-```
-
-## Summary Checklist
-
-**Configuration Management**
-- [ ] Organize configurations by environment
-- [ ] Use configuration data files
-- [ ] Implement idempotency
-- [ ] Define dependencies explicitly
-- [ ] Version configurations
-
-**Security**
-- [ ] Never hardcode credentials
-- [ ] Use secure credential storage
-- [ ] Implement RBAC
-- [ ] Audit changes
-- [ ] Apply least privilege
-
-**Performance**
-- [ ] Batch related resources
-- [ ] Use parallel processing
-- [ ] Monitor performance
-
-**Reliability**
-- [ ] Handle errors properly
-- [ ] Enable logging
-- [ ] Test before deployment
-- [ ] Progressive rollout
-- [ ] Monitor drift
-
-**Maintenance**
-- [ ] Keep module updated
-- [ ] Document changes
-- [ ] Monitor compliance
-- [ ] Regular backups
+# Best Practices
+
+Recommendations for running AzureDevOpsDscNative safely and predictably. Each links to the page
+with the detail.
+
+## Identity and credentials
+
+- **Prefer an identity with no stored secret.** Managed identity on Azure machines and workload
+  identity federation in CI leave nothing to rotate or leak. Use a personal access token for
+  local work only. See [Authentication](Authentication).
+- **Use a dedicated identity.** A token belonging to a person stops working when they leave and
+  makes the audit log read as if they made every change.
+- **Grant what the configuration needs.** An identity in Project Collection Administrators can
+  change anything. If a configuration only manages a few projects, make the identity a Project
+  Administrator there.
+- **Treat the cache folder as credential storage.** Keep `AZDODSC_CACHE_DIRECTORY` on a private,
+  local path, and run DSC as the account that signed in. See [Caching](Caching).
+
+## Secrets
+
+- **Never write a secret into a configuration.** A configuration is a file that is committed,
+  copied and compiled. Use a secret reference so the secret is read on the machine applying it.
+  See
+  [Keeping secrets out of a configuration](https://github.com/ZanattaMichael/AzureDevOpsDsc/blob/main/USAGE.md#keeping-secrets-out-of-a-configuration).
+- **Make referenced secrets available to every run.** `Get` and `Test` need the secret as well as
+  `Set`.
+- **Treat logs as sensitive.** Secrets are redacted, but logs still name projects, identities and
+  URLs. Turn verbose file logging off when you are not troubleshooting.
+- **Review exported configuration before committing it.** Export replaces secret properties with a
+  placeholder that has to be filled in by hand, preferably with a secret reference.
+
+## Writing configurations
+
+- **State only what you want managed.** Resources compare the properties a configuration states
+  and leave the rest alone. Listing a property you do not care about means DSC will reset it.
+- **Order dependent resources.** A repository needs its project, and a permission needs its group.
+  Use `dependsOn` so they run in order.
+- **Know what cannot be changed.** Some properties are fixed at creation, such as a project's
+  source control type. Each resource page says which.
+- **Be deliberate with `Ensure = 'Absent'`.** Removing a project or repository is not reversible
+  from DSC. Some resources need an extra property before they delete anything with contents.
+- **Keep configurations in source control** and change them through review, like any other code.
+- **Start from what exists.** For an organization that is already in use, generate a starting
+  configuration with
+  [export](https://github.com/ZanattaMichael/AzureDevOpsDsc/blob/main/USAGE.md#onboarding-an-existing-organization-with-export)
+  instead of writing it by hand.
+
+## Permissions
+
+- **Manage permissions through groups,** not individual users. Put users in groups with
+  `AzDoGroupMember` and grant to the group.
+- **Remember that Deny wins** over Allow, including an Allow inherited from a parent.
+- **Read [Permissions & ACLs](Permissions)** before using the permission resources. It covers the
+  identity syntax and the permission names for each resource.
+
+## Running
+
+- **Test before you set.** Run `Test` (or the runner's `Test` mode) first and read what would
+  change.
+- **Try changes against a test organization** before production, especially permission changes
+  and anything with `Ensure = 'Absent'`.
+- **Sign in once per run.** Sign-in rebuilds the cache, which keeps it in step with changes made
+  in the portal. Do not sign in before every resource.
+- **Run one configuration at a time per cache folder.** Two runs sharing a folder write the same
+  cache files.
+- **Expect permission resources to be slowest.** Area, iteration and pipeline permissions scan
+  organization-level access control lists.
+- **Pin the module version** in automation and upgrade deliberately. Read the
+  [change log](https://github.com/ZanattaMichael/AzureDevOpsDsc/blob/main/CHANGELOG.md) first.
+  Major versions can contain breaking changes: see [Upgrading to 2.0](Upgrading-to-2.0).
+
+## Choosing how to run
+
+| Situation | Use |
+|---|---|
+| One-off or exploratory changes | `Invoke-DscResource` |
+| A handful of resources, any platform | A [DSC v3](DscV3) configuration document |
+| Many projects sharing policy | [Dsc.PipelineRunner](LCMConfiguration) |
+
+## Checklist
+
+- [ ] The identity is dedicated to automation and has only the access it needs.
+- [ ] No long-lived secret is stored where a managed identity or federation would do.
+- [ ] The cache folder is private, local, and owned by the account that runs DSC.
+- [ ] No secret is written into a configuration.
+- [ ] Configurations are in source control and reviewed.
+- [ ] Changes are tested before they are applied.
+- [ ] The module version is pinned.

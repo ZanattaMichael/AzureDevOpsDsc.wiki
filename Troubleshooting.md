@@ -1,550 +1,193 @@
-# Troubleshooting Guide
-
-This guide provides solutions to common issues encountered when using AzureDevOpsDscNative.
-
-## Table of Contents
-
-1. [Authentication Issues](#authentication-issues)
-2. [Resource Creation Issues](#resource-creation-issues)
-3. [Permission Issues](#permission-issues)
-4. [Configuration Issues](#configuration-issues)
-5. [Performance Issues](#performance-issues)
-6. [General DSC Issues](#general-dsc-issues)
-
-## Authentication Issues
-
-### Issue: "Authentication Failed"
-
-**Symptoms:**
-- Error: `Unable to authenticate with Azure DevOps`
-- Resource creation fails at authentication step
-- Tests fail with authentication error
-
-**Common Causes:**
-- Incorrect credentials or token
-- Expired token or credentials
-- Insufficient permissions
-- Wrong organization name
-
-**Solutions:**
-
-1. **Verify credentials:**
-   ```powershell
-   # Test PAT connectivity
-   $pat = 'your-pat-token'
-   $headers = @{
-       Authorization = 'Basic ' + [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes(":$pat"))
-   }
-   $response = Invoke-RestMethod -Uri 'https://dev.azure.com/YourOrg/_apis/projects' -Headers $headers
-   Write-Host $response.value.Count "projects found"
-   ```
-
-2. **Check token expiration:**
-   ```powershell
-   # Check when PAT expires in Azure DevOps portal
-   # Create new token if expired
-   ```
-
-3. **Verify permissions:**
-   - User should be in appropriate groups
-   - PAT should have required scopes
-   - For service principals, check role assignments
-
-4. **Confirm organization name:**
-   ```powershell
-   # Use exact organization name from URL
-   # https://dev.azure.com/YourOrgName
-   ```
-
-### Issue: "Insufficient Permissions"
-
-**Symptoms:**
-- Error: `Access denied` or `Insufficient permissions`
-- Some operations succeed, others fail
-- Different errors for different resources
-
-**Solutions:**
-
-1. **Check group membership:**
-   ```powershell
-   # Verify user is in Project Collection Administrators for org-level operations
-   # Verify user is in Project Administrators for project-level operations
-   ```
-
-2. **Verify PAT scopes:**
-   ```powershell
-   # Scopes needed (in order of commonality):
-   # - Project & Team
-   # - Build
-   # - Packaging
-   # - Release
-   # - Service Connections
-   # - User Profile
-   ```
-
-3. **Check service principal:**
-   ```powershell
-   # For service principals:
-   # 1. Add to appropriate groups in Azure DevOps
-   # 2. Assign Azure RBAC roles if using Managed Identity
-   # 3. Verify certificate is properly configured
-   ```
-
-4. **Review audit logs:**
-   ```powershell
-   # Check Azure DevOps audit logs for denied operations
-   # Review Azure activity logs for ARM operations
-   ```
-
-### Issue: "Token Expired"
-
-**Symptoms:**
-- Worked previously, now fails
-- Error appears after extended use
-- Intermittent failures
-
-**Solutions:**
-
-1. **Create new PAT:**
-   - Go to Azure DevOps > User Settings > Personal access tokens
-   - Create new token with same scopes
-   - Update configuration with new token
-
-2. **Check token expiration:**
-   ```powershell
-   # Check PAT expiration date when creating
-   # Default: 1 year, can extend to custom date
-   ```
-
-3. **Implement token rotation:**
-   - Create new token before expiration
-   - Update configuration gradually
-   - Monitor for authentication failures
-
-## Resource Creation Issues
-
-### Issue: "Resource Not Found"
-
-**Symptoms:**
-- Error: `Resource does not exist` or `Not found`
-- Get method returns null
-- Test method returns false
-
-**Common Causes:**
-- Resource hasn't been created yet
-- Typo in resource name
-- Resource is in different project or scope
-- Resource was deleted
-
-**Solutions:**
-
-1. **Verify resource exists:**
-   ```powershell
-   # Use Azure DevOps UI to confirm resource exists
-   # Check correct project/organization
-   ```
-
-2. **Check naming:**
-   ```powershell
-   # Names are case-insensitive for matching
-   # But case-sensitive for display
-   # Verify exact spelling
-   ```
-
-3. **Ensure dependencies are created first:**
-   ```powershell
-   # Check DependsOn includes required resources
-   DependsOn = '[AzDoProject]MyProject'
-   ```
-
-4. **Verify resource type:**
-   ```powershell
-   # Confirm using correct resource name
-   # AzDoProject (not AzDoProjects)
-   # AzDoTeam (not AzDoTeams)
-   ```
-
-### Issue: "Resource Already Exists"
-
-**Symptoms:**
-- Error: `Resource already exists`
-- Cannot create resource with same name
-- Name conflicts with existing resource
-
-**Solutions:**
-
-1. **Use unique name:**
-   ```powershell
-   # Add suffix or prefix to make unique
-   ProjectName = 'MyProject-v2'
-   ```
-
-2. **Update existing resource:**
-   ```powershell
-   # Instead of creating new, update existing
-   Ensure = 'Present'  # Will update if exists
-   ```
-
-3. **Remove existing resource first:**
-   ```powershell
-   # Create removal configuration
-   AzDoProject 'RemoveOld' {
-       Ensure = 'Absent'
-       ProjectName = 'OldName'
-   }
-   ```
-
-### Issue: "Cannot Create Resource Due to Constraints"
-
-**Symptoms:**
-- Error: `Invalid property value`
-- Error: `Constraint violation`
-- Error: `Cannot modify immutable property`
-
-**Solutions:**
-
-1. **Check immutable properties:**
-   ```powershell
-   # Cannot change after creation:
-   # - SourceControlType (Git vs Tfvc)
-   # - ProcessTemplate (Agile, Scrum, etc.)
-   # - Repository name (some cases)
-   # Must delete and recreate if needed
-   ```
-
-2. **Verify property values:**
-   ```powershell
-   # Check valid values
-   ProcessTemplate = 'Agile'  # or 'Scrum', 'CMMI', 'Basic'
-   SourceControlType = 'Git'  # or 'Tfvc'
-   Visibility = 'Private'     # or 'Public'
-   ```
-
-3. **Check naming conventions:**
-   ```powershell
-   # Avoid special characters
-   # Use alphanumeric + spaces, hyphens, underscores
-   # Keep names reasonable length (< 255 chars)
-   ```
-
-## Permission Issues
-
-### Issue: "Cannot Assign Permission"
-
-**Symptoms:**
-- Error: `Failed to assign permission`
-- Permission appears not to take effect
-- Different users see different permissions
-
-**Solutions:**
-
-1. **Verify group exists:**
-   ```powershell
-   # Ensure group is created before assigning permissions
-   DependsOn = '[AzDoOrganizationGroup]GroupName'
-   ```
-
-2. **Check permission name:**
-   ```powershell
-   # Use exact permission name
-   PermissionName = 'Create Project'  # Case matters
-   ```
-
-3. **Verify scope:**
-   ```powershell
-   # Organization-level: omit ProjectName
-   # Project-level: include ProjectName
-   # Namespace-level: use appropriate namespace
-   ```
-
-4. **Check allow/deny:**
-   ```powershell
-   # Deny takes precedence over Allow
-   # Inherited permissions may override
-   # Check parent group permissions
-   ```
-
-### Issue: "Permission Not Taking Effect"
-
-**Symptoms:**
-- Permission set but user still denied access
-- Test shows permission exists but doesn't work
-- Different behavior than expected
-
-**Solutions:**
-
-1. **Check inheritance:**
-   ```powershell
-   # Inherited permissions may be overridden
-   # Check parent groups and scopes
-   # May need to explicitly set instead of inherit
-   ```
-
-2. **Verify user assignment:**
-   ```powershell
-   # Ensure user is actually in the group
-   # Use AzDoGroupMember to add to group
-   # Check group membership in UI
-   ```
-
-3. **Wait for cache refresh:**
-   ```powershell
-   # Permissions cache may take 5-10 minutes
-   # Try accessing resource after delay
-   # Clear browser cache if using UI
-   ```
-
-4. **Check for conflicting denies:**
-   ```powershell
-   # Explicit deny overrides allow
-   # Check all parent groups and scopes
-   # Remove deny if incorrectly set
-   ```
-
-## Configuration Issues
-
-### Issue: "Configuration Won't Apply"
-
-**Symptoms:**
-- Configuration runs but makes no changes
-- Test method always returns true
-- Changes don't persist
-
-**Solutions:**
-
-1. **Check Ensure property:**
-   ```powershell
-   # Ensure = 'Present' by default
-   # If missing, configuration may do nothing
-   Ensure = 'Present'
-   ```
-
-2. **Enable verbose logging:**
-   ```powershell
-   Start-DscConfiguration -Path ./Config -Wait -Verbose -Force
-   ```
-
-3. **Check DSC logs:**
-   ```powershell
-   # View DSC event log
-   Get-WinEvent -LogName 'DSC/Operational' | 
-       Where-Object Message -match 'Error' | 
-       Select-Object TimeCreated, Message
-   ```
-
-4. **Verify authentication:**
-   ```powershell
-   # Ensure auth is properly set
-   # Check token/credentials are valid
-   # Verify access to required resources
-   ```
-
-### Issue: "Properties Not Updating"
-
-**Symptoms:**
-- Some properties change, others don't
-- Test method indicates resource matches
-- Manual changes revert
-
-**Solutions:**
-
-1. **Check property support:**
-   ```powershell
-   # Some properties may be read-only
-   # SourceControlType cannot be changed after creation
-   # May need to delete and recreate
-   ```
-
-2. **Use Set method explicitly:**
-   ```powershell
-   $properties = @{
-       ProjectName = 'MyProject'
-       ProjectDescription = 'New description'
-   }
-   Invoke-DscResource -Name 'AzDoProject' `
-       -Method Set `
-       -Property $properties
-   ```
-
-3. **Force reapplication:**
-   ```powershell
-   # Remove LCM cache
-   Remove-Item C:\Windows\System32\config\systemprofile\AppData\Local\`
-       dsc\configuration -Recurse -Force
-   Start-DscConfiguration -Path ./Config -Force -Wait -Verbose
-   ```
-
-## Performance Issues
-
-### Issue: "Configuration Runs Very Slowly"
-
-**Symptoms:**
-- Configuration takes unusually long time
-- API calls time out
-- Memory usage increases
-
-**Solutions:**
-
-1. **Batch similar operations:**
-   ```powershell
-   # Create multiple resources of same type together
-   foreach ($project in $projectList) {
-       AzDoProject "Project_$($project.Name)" {
-           ProjectName = $project.Name
-           # ...
-       }
-   }
-   ```
-
-2. **Reduce API calls:**
-   ```powershell
-   # Combine operations where possible
-   # Avoid redundant Get operations
-   # Cache organizational data
-   ```
-
-3. **Use parallel execution:**
-   ```powershell
-   # Independent resources can run in parallel
-   # DSC automatically parallelizes when possible
-   # Ensure proper DependsOn for ordering
-   ```
-
-4. **Increase timeouts:**
-   ```powershell
-   # Some operations may need more time
-   # Check Azure DevOps load
-   # Consider throttling rate limits
-   ```
-
-### Issue: "Rate Limiting / Throttling"
-
-**Symptoms:**
-- Error: `Rate limit exceeded`
-- Error: `Too many requests`
-- API calls start failing
-
-**Solutions:**
-
-1. **Reduce concurrency:**
-   ```powershell
-   # Azure DevOps has API rate limits
-   # Add delays between operations
-   # Use sequential instead of parallel
-   ```
-
-2. **Implement backoff:**
-   ```powershell
-   # Wait before retrying failed operations
-   # Start small (1 second), exponential backoff
-   # Max reasonable wait (1-5 minutes)
-   ```
-
-3. **Request quota increase:**
-   ```powershell
-   # Contact Microsoft for higher limits
-   # Enterprise agreements may have higher limits
-   # Monitor usage patterns
-   ```
-
-## General DSC Issues
-
-### Issue: "DSC Configuration Fails"
-
-**Symptoms:**
-- Configuration fails to run
-- Compilation errors
-- Resource not found
-
-**Solutions:**
-
-1. **Verify module is imported:**
-   ```powershell
-   Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-   
-   # Check module is installed
-   Get-Module AzureDevOpsDscNative -ListAvailable
-   ```
-
-2. **Check PowerShell version:**
-   ```powershell
-   # Requires PowerShell 7.0+
-   $PSVersionTable.PSVersion
-   ```
-
-3. **Clear DSC cache:**
-   ```powershell
-   # Remove cached configurations
-   Remove-Item C:\Windows\System32\config\systemprofile\`
-       AppData\Local\dsc\configuration -Recurse -Force
-   ```
-
-4. **Review syntax:**
-   ```powershell
-   # Check configuration syntax
-   # Verify all properties are valid
-   # Check for typos in resource names
-   ```
-
-### Issue: "Get/Test/Set Method Fails"
-
-**Symptoms:**
-- Get returns error
-- Test method throws exception
-- Set method fails silently
-
-**Solutions:**
-
-1. **Enable debug output:**
-   ```powershell
-   $DebugPreference = 'Continue'
-   Invoke-DscResource -Name 'AzDoProject' -Method Get -Property @{ProjectName='Test'}
-   ```
-
-2. **Check prerequisites:**
-   ```powershell
-   # Verify all dependencies are met
-   # Check required modules are installed
-   # Ensure authentication is working
-   ```
-
-3. **Test with Invoke-DscResource:**
-   ```powershell
-   # Test individual resource
-   Invoke-DscResource -Name 'AzDoProject' `
-       -Method Test `
-       -Property @{ProjectName='Test'; Ensure='Present'} `
-       -ModuleName 'AzureDevOpsDscNative'
-   ```
-
-## Getting More Help
-
-If you can't find solution here:
-
-1. **Check resource documentation**: See [Resources](Resources) for specific resource help
-2. **Review examples**: Look for similar scenario in [Examples](Examples)
-3. **Check Best Practices**: See [Best Practices](BestPractices) for patterns
-4. **Enable logging**: Use verbose/debug output for more details
-5. **Check Azure DevOps status**: Verify service isn't having issues
-6. **Report issue**: File issue on GitHub with configuration and error details
-
-## Quick Reference
-
-**Common Errors:**
-- `404 Not Found` - Resource doesn't exist
-- `403 Forbidden` - Insufficient permissions
-- `401 Unauthorized` - Authentication failed
-- `409 Conflict` - Resource name conflict
-- `400 Bad Request` - Invalid property value
-- `429 Too Many Requests` - Rate limit exceeded
-- `500 Server Error` - Azure DevOps service issue
-
-**Quick Fixes:**
-1. Check authentication first
-2. Verify resource exists
-3. Confirm permissions
-4. Check property values
-5. Review dependencies
-6. Enable verbose logging
-7. Check Azure DevOps status
-8. Try again after delay
+# Troubleshooting
+
+Find the error message you are seeing, or the nearest symptom. Messages are quoted as the module
+writes them, with `...` where a path or name appears.
+
+Start with verbose output. It names the function that failed and the request it was making:
+
+```powershell
+Invoke-DscResource -Name AzDoProject -ModuleName AzureDevOpsDscNative -Method Get `
+    -Property @{ ProjectName = 'Contoso' } -Verbose
+```
+
+To capture it to a file, set `AZDO_VERBOSELOGGING_FILEPATH` (and `AZDO_WARNINGLOGGING_FILEPATH`,
+`AZDO_ERRORLOGGING_FILEPATH`) to a file path. Verbose file logging slows the module down, so
+unset it afterwards. Secrets are redacted from these files, but treat them as sensitive: they name
+projects, identities and URLs.
+
+## Sign-in and credentials
+
+### `A parameter cannot be found that matches parameter name 'PersonalAccessToken'`
+
+The plain-text `-PersonalAccessToken`, `-PAT` and `-ClientSecret` parameters were removed in 2.0.
+Pass `-SecureStringPersonalAccessToken` or `-SecureStringClientSecret`. See
+[Upgrading to 2.0](Upgrading-to-2.0#1-replace-the-removed-plain-text-parameters). If the call is
+made by a tool such as Dsc.PipelineRunner, that tool needs updating.
+
+### `The Environment Variable 'AZDODSC_CACHE_DIRECTORY' is not set`
+
+Set it before signing in and for every process that runs a resource. A variable set in one
+PowerShell session is not visible to a service, a scheduled task or a pipeline job unless it is
+set there too.
+
+```powershell
+$env:AZDODSC_CACHE_DIRECTORY = Join-Path $HOME '.azuredevopsdsc'
+```
+
+### `'...' is not a valid Azure DevOps organization name`
+
+Pass the name only. For `https://dev.azure.com/contoso` that is `contoso`.
+
+### `Could not restrict the permissions on '...', so nothing has been written to it`
+
+Sign-in refuses to store the credential in a folder it cannot make private. Point
+`AZDODSC_CACHE_DIRECTORY` at a folder the current account owns, on a local file system that
+supports permissions. Network shares and some mounted volumes do not.
+
+### `The cache directory '...' is not private`
+
+Linux and macOS only. Resources refuse to read the stored credential from a folder that another
+account could write to. The message says which check failed:
+
+- **`its permissions are '...'`**: run `chmod 700` on the folder as its owner.
+- **`it is owned by '...'`**: the account running DSC is not the one that signed in. Sign in
+  again as the account that runs DSC.
+
+For a mounted volume whose permissions cannot be changed, `AZDODSC_ALLOW_SHARED_CACHE_DIRECTORY=1`
+turns the failure into a warning.
+
+### `The ModuleSettings.clixml file does not exist in the Cache Directory`
+
+Nobody has signed in with this cache folder, or the process is looking at a different folder.
+Check the value of `AZDODSC_CACHE_DIRECTORY` in the failing process, then run
+`New-AzDoAuthenticationProvider`.
+
+### `The Token information does not exist in the Cache Directory`
+
+The stored settings hold no usable credential. The usual cause on Windows is running DSC as a
+different account from the one that signed in: the stored credential is encrypted for the account
+that wrote it. Sign in again as the account that runs DSC.
+
+### Sign-in succeeds but resources get `401` or `403`
+
+- A personal access token is not checked at sign-in. Confirm it has not expired or been revoked.
+- For a service principal or managed identity, confirm it has been added to the organization and
+  the organization is connected to the identity's Microsoft Entra tenant.
+- `403` means the identity signed in but may not do what the resource asked. See
+  [Give the identity access](Authentication#give-the-identity-access-in-azure-devops).
+
+### The token has expired
+
+- **Personal access token:** create a new token and sign in again with it.
+- **Client secret or certificate:** renew it in Microsoft Entra ID and sign in again.
+- **Azure CLI:** run `az login` again.
+- **A manually supplied federated token:** sign in again with a fresh token.
+- Managed identity and file or GitHub Actions federation request a new token on each run and need
+  no action.
+
+## Secret references
+
+A secret reference that cannot be resolved fails the resource. It never stores an empty secret.
+The secret is needed for `Get` and `Test` as well as `Set`.
+
+| Message | Fix |
+|---|---|
+| `The environment variable '...' named by a secret reference is not set for the process running DSC` | Set the variable for the process that runs DSC, not only for your own session. |
+| `The secret reference '...' needs the Microsoft.PowerShell.SecretManagement module, which is not installed` | Install the module for the account that runs DSC. |
+| `The secret '...' could not be read from the secret vault` | Check the secret and vault names, and that the vault is registered and unlocked for the account that runs DSC. |
+| `The secret '...' is empty or is not a text secret` | Store the value as a string or `SecureString`. |
+| `A secret reference names either SecretEnvironmentVariable, or SecretName ..., not both` | Use one form per reference. |
+
+## Requests
+
+### `Refusing to send the Azure DevOps credential to '...'`
+
+The module only sends its credential to Azure DevOps Services hosts. A URL taken from
+configuration or from an API response pointed somewhere else. If the host is one you operate,
+name it in `AZDODSC_ALLOWED_API_HOSTS`. Every host named there receives the credential.
+
+### `Refusing to send a request over '...'`
+
+Only `https` is allowed.
+
+### A request times out
+
+Every request has a 300 second timeout. To allow longer on a slow link or a very large
+organization, set `AZDODSC_REQUEST_TIMEOUT_SECONDS`.
+
+### `The response did not end after 10000 pages`
+
+A listing was abandoned because it would not end. If the organization really is that large, raise
+the limit with `AZDODSC_MAX_RESPONSE_PAGES`.
+
+### `The response repeated the continuation token of the previous page`
+
+The service returned a page that pointed at itself. Run again. If it persists, report it with the
+verbose output.
+
+### Slow runs and throttling (`429`)
+
+The module reads the rate-limit headers Azure DevOps returns and waits when it is told to, so a
+throttled run slows down instead of failing. If runs are slow:
+
+- sign in once per run, not once per resource: sign-in rebuilds the whole cache;
+- expect the area, iteration and pipeline permission resources to take longest;
+- turn off verbose file logging;
+- under DSC v3, expect each `dsc resource` call to start a new PowerShell process.
+
+## Resources
+
+### A project, group or user "does not exist" but is in the portal
+
+The cache does not pick up changes made outside the module. Sign in again to rebuild it. See
+[Caching](Caching#resetting-the-cache).
+
+### A resource reports drift on every run
+
+Compare what the configuration states with what `Get` returns:
+
+```powershell
+Invoke-DscResource -Name <Resource> -ModuleName AzureDevOpsDscNative -Method Get -Property $properties -Verbose
+```
+
+Check the resource's page for properties that cannot be changed after creation and for values
+Azure DevOps rewrites. If the two match and `Test` still returns false, report it as a bug.
+
+### A property set in the portal is being cleared
+
+Resources only compare properties the configuration states. Remove a property from the
+configuration to stop managing it.
+
+### A resource cannot be found by DSC
+
+```powershell
+Get-Module -ListAvailable -Name AzureDevOpsDscNative
+Get-DscResource -Module AzureDevOpsDscNative
+```
+
+The module needs PowerShell 7. If more than one version is installed, the newest is used.
+
+## DSC v3
+
+### `dsc resource list` shows no `AzureDevOpsDscNative` resources
+
+- Name the adapter: `dsc resource list --adapter Microsoft.Adapter/PowerShell 'AzureDevOpsDscNative/*'`.
+  Before DSC 3.2.0 the adapter is `Microsoft.DSC/PowerShell`.
+- Confirm the `dsc` install includes the PowerShell adapter, not only the executable.
+- Confirm the module is on `PSModulePath` for the account running `dsc`.
+
+### A resource works in PowerShell but fails under `dsc`
+
+`dsc` starts its own PowerShell process. Check that `AZDODSC_CACHE_DIRECTORY`, and any environment
+variable a secret reference names, are set in the environment `dsc` runs in, and that `dsc` runs
+as the account that signed in.
+
+## Reporting a problem
+
+Open an [issue](https://github.com/ZanattaMichael/AzureDevOpsDsc/issues) with the module version,
+the PowerShell version, the operating system, the sign-in method, the resource and its properties
+(without secrets), and the verbose output.
+
+Report a suspected security problem privately, as the
+[security policy](https://github.com/ZanattaMichael/AzureDevOpsDsc/blob/main/SECURITY.md#reporting-a-vulnerability)
+describes, not in a public issue.

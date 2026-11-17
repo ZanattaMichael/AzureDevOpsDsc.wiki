@@ -1,223 +1,97 @@
-![alt](https://github.com/ZanattaMichael/AzureDevOpsDsc/blob/main/assets/logo/wordmark-banner.svg)
+![AzureDevOpsDscNative](https://raw.githubusercontent.com/ZanattaMichael/AzureDevOpsDsc/main/assets/logo/wordmark-banner.png)
 
 # Welcome to the AzureDevOpsDscNative wiki
 
-<sup>*AzureDevOpsDscNative v#.#.#*</sup>
+<sup>*AzureDevOpsDscNative v2.0.0*</sup>
 
-Here you will find all the information you need to make use of the AzureDevOpsDscNative
-DSC resources in the latest release. This includes details of the resources that are
-available, current capabilities, known issues, and information to help plan a DSC based
-implementation of AzureDevOpsDscNative.
+AzureDevOpsDscNative is a PowerShell DSC module for managing Azure DevOps as code: projects,
+groups and permissions, repositories and policies, pipelines, boards, process customization,
+artifacts and more. Every resource works from `Invoke-DscResource` and from the DSC v3 `dsc`
+command-line tool.
 
-Please leave comments, feature requests, and bug reports for this module in the
-[issues section](https://github.com/ZanattaMichael/AzureDevOpsDsc/issues) for this repository.
+Please leave comments, feature requests and bug reports in the
+[issues section](https://github.com/ZanattaMichael/AzureDevOpsDsc/issues) of the repository.
 
-> **Note:** This is a native DSC v3 module where every resource is discoverable and invokable
-> by `dsc.exe` via the `Microsoft.Adapter/PowerShell` adapter, using generated adapted resource
-> manifests. No wrapper resources required.
-
-## About AzureDevOpsDscNative
-
-**AzureDevOpsDscNative** is a comprehensive DSC module that enables you to:
-
-- **Manage Projects**: Create and configure Azure DevOps projects with specific settings
-- **Control Permissions**: Define fine-grained permissions for users and groups across resources
-- **Manage Teams**: Create and manage teams and team membership
-- **Configure Repositories**: Manage Git repositories, permissions, and settings
-- **Setup Pipelines**: Configure pipelines, environments, and pipeline settings
-- **Manage Service Connections**: Create and manage service connections for CI/CD
-- **Configure Variable Groups**: Create and manage variable groups
-- **Manage Artifacts**: Configure artifact feeds and permissions
-- **Setup Infrastructure**: Manage agent pools, deployment groups, and other infrastructure
-- **Apply Policies**: Configure branch policies and other governance settings
+> **Upgrading from 1.x?** Version 2.0 changes how the credential is passed and stored. Read
+> [Upgrading to 2.0](Upgrading-to-2.0) first.
 
 ## Getting started
 
-To get started either:
+The module needs **PowerShell 7.0 or later**.
 
-- Install from the PowerShell Gallery using PowerShellGet by running the following command:
+1. Install it from the
+   [PowerShell Gallery](https://www.powershellgallery.com/packages/AzureDevOpsDscNative).
 
-```powershell
-Install-Module -Name AzureDevOpsDscNative -Repository PSGallery
-```
+    ```powershell
+    Install-PSResource -Name AzureDevOpsDscNative
+    ```
 
-- Download AzureDevOpsDscNative from the [PowerShell Gallery](https://www.powershellgallery.com/packages/AzureDevOpsDscNative)
-  and then unzip it to one of your PowerShell modules folders (such as
-  `$env:ProgramFiles\WindowsPowerShell\Modules`).
+1. Choose a private, local folder for the module's settings and cache.
 
-To confirm installation, run the below command and ensure you see the AzureDevOpsDscNative
-DSC resources available:
+    ```powershell
+    $env:AZDODSC_CACHE_DIRECTORY = Join-Path $HOME '.azuredevopsdsc'
+    ```
 
-```powershell
-Get-DscResource -Module AzureDevOpsDscNative
-```
+1. Sign in once. This stores the credential and builds the cache.
 
-### Prerequisites
+    ```powershell
+    $pat = Read-Host -Prompt 'Personal access token' -AsSecureString
+    New-AzDoAuthenticationProvider -OrganizationName 'my-organization' -SecureStringPersonalAccessToken $pat
+    ```
 
-The minimum requirement for this module is PowerShell 7.0.
+1. Apply a resource.
 
-- **PowerShell 7.0 or later** — Required for this module
-- **Azure DevOps Account** — Access to an Azure DevOps organisation
-- **Authentication** — Personal Access Token (PAT), Managed Identity, Service Principal, or
-  other supported authentication methods (see [Authentication Guide](Authentication))
-
-### Basic Usage Example
-
-```powershell
-# Set up authentication
-New-AzDoAuthenticationProvider -OrganizationName 'my-organization' -PersonalAccessToken 'my-pat'
-
-# Apply a DSC configuration
-Configuration AzureDevOpsConfig {
-    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
-
-    Node localhost {
-        AzDoProject 'MyProject' {
-            Ensure             = 'Present'
-            ProjectName        = 'MySampleProject'
-            ProjectDescription = 'This is a sample Azure DevOps project.'
-            SourceControlType  = 'Git'
-            ProcessTemplate    = 'Agile'
-            Visibility         = 'Private'
-        }
+    ```powershell
+    $properties = @{
+        ProjectName        = 'MySampleProject'
+        ProjectDescription = 'This is a sample Azure DevOps project.'
     }
-}
 
-AzureDevOpsConfig
-Start-DscConfiguration -Path ./AzureDevOpsConfig -Wait -Verbose
-```
+    Invoke-DscResource -Name AzDoProject -ModuleName AzureDevOpsDscNative -Method Set -Property $properties
+    ```
 
-## Documentation
+A personal access token is the quickest way to try the module. For anything unattended, use a
+managed identity or workload identity federation: see the [Authentication Guide](Authentication).
 
-### [Authentication Guide](Authentication)
+## Guides
 
-How to configure authentication using `New-AzDoAuthenticationProvider`:
+| Guide | What it covers |
+|---|---|
+| [Authentication](Authentication) | Every sign-in method, the setup each needs in Azure DevOps and Microsoft Entra ID, and what is stored. |
+| [Upgrading to 2.0](Upgrading-to-2.0) | The breaking changes in 2.0 and how to move from 1.x. |
+| [Using the module with DSC v3](DscV3) | Running resources and configuration documents with the `dsc` command-line tool. |
+| [Pipeline Runner Configuration](LCMConfiguration) | Applying configurations at scale with the companion Dsc.PipelineRunner project. |
+| [Caching](Caching) | What the module caches, when it changes and how to reset it. |
+| [Permissions & ACLs](Permissions) | The permission resources, identity syntax and permission names. |
+| [Best Practices](BestPractices) | Recommendations for identities, secrets, configurations and runs. |
+| [Troubleshooting](Troubleshooting) | Error messages and what to do about them. |
+| [FAQ](FAQ) | Short answers to common questions. |
 
-- Personal Access Tokens (PAT)
-- Managed Identity
-- Service Principal (client secret or certificate)
-- Azure CLI Token
-- Workload Identity Federation
+More in the repository:
 
-### [Pipeline Runner Configuration](LCMConfiguration)
+- [USAGE.md](https://github.com/ZanattaMichael/AzureDevOpsDsc/blob/main/USAGE.md): environment
+  variables, logging, export and secret references.
+- [SECURITY.md](https://github.com/ZanattaMichael/AzureDevOpsDsc/blob/main/SECURITY.md): how to
+  report a vulnerability, and how the module protects the credential.
+- [CONTRIBUTING.md](https://github.com/ZanattaMichael/AzureDevOpsDsc/blob/main/CONTRIBUTING.md):
+  building, testing and adding a resource.
 
-How to apply configurations at scale using the companion
-**[Dsc.PipelineRunner](https://github.com/ZanattaMichael/Dsc.PipelineRunner)** project: Datum-based
-configuration layering, Pipeline Rules, `dependsOn`/`condition`/`postExecutionScript`, and
-running `Invoke-DscPipelineRunner`.
+## Resources
 
-### [Permissions & ACLs](Permissions)
+Every resource has a page, listed in the sidebar, with its properties and examples. The
+[README](https://github.com/ZanattaMichael/AzureDevOpsDsc#resources) groups them by area:
 
-The single reference for permissions and ACLs — CSS Security Namespaces, ACL/ACE concepts,
-full permission bit reference, identity syntax, and common pitfalls.
-
-### [Best Practices](BestPractices)
-
-Guidelines and recommendations for using AzureDevOpsDscNative effectively:
-
-- Configuration management patterns
-- Security best practices
-- Performance optimisation
-- Error handling and troubleshooting
-- Large-scale deployments with Dsc.PipelineRunner
-
-### [Examples](Examples)
-
-Practical examples and scenarios covering project setup, security, CI/CD pipelines, artifact
-feeds, and team structure automation.
-
-### [FAQ](FAQ)
-
-Frequently asked questions.
-
-### [Troubleshooting](Troubleshooting)
-
-Common issues and how to resolve them.
-
-## DSC Resource Documentation
-
-AzureDevOpsDscNative includes **49 DSC resources** covering:
-
-### Organisation & Groups
-
-* [AzDoOrganizationGroup](AzDoOrganizationGroup) — Manage organisation-level groups
-* [AzDoGroupMember](AzDoGroupMember) — Manage group membership
-* [AzDoGroupPermission](AzDoGroupPermission) — Manage group permissions
-* [AzDoOrganizationSettings](AzDoOrganizationSettings) — Configure organisation settings
-* [AzDoUserEntitlement](AzDoUserEntitlement) — Manage user entitlements
-
-### Projects
-
-* [AzDoProject](AzDoProject) — Create and manage projects
-* [AzDoProjectGroup](AzDoProjectGroup) — Manage project groups
-* [AzDoProjectServices](AzDoProjectServices) — Manage project services
-* [AzDoProjectPermission](AzDoProjectPermission) — Manage project permissions
-
-### Teams
-
-* [AzDoTeam](AzDoTeam) — Create and manage teams
-* [AzDoTeamMember](AzDoTeamMember) — Manage team membership
-* [AzDoTeamSettings](AzDoTeamSettings) — Configure team settings
-
-### Repository & Git
-
-* [AzDoGitRepository](AzDoGitRepository) — Create and manage Git repositories
-* [AzDoGitPermission](AzDoGitPermission) — Manage repository permissions
-* [AzDoRepositorySettings](AzDoRepositorySettings) — Configure repository settings
-* [AzDoAreaNodes](AzDoAreaNodes) — Manage area nodes
-* [AzDoIterationNodes](AzDoIterationNodes) — Manage iteration nodes
-
-### Permissions & Security
-
-* [AzDoAreaPermission](AzDoAreaPermission) — Manage area permissions
-* [AzDoIterationPermission](AzDoIterationPermission) — Manage iteration permissions
-* [AzDoSecurityNamespacePermission](AzDoSecurityNamespacePermission) — Manage security namespace permissions
-* [AzDoBranchPolicy](AzDoBranchPolicy) — Configure branch policies
-
-### Pipelines & CI/CD
-
-* [AzDoPipeline](AzDoPipeline) — Create and manage pipelines
-* [AzDoPipelinePermission](AzDoPipelinePermission) — Manage pipeline permissions
-* [AzDoPipelineEnvironment](AzDoPipelineEnvironment) — Manage pipeline environments
-* [AzDoEnvironmentPermission](AzDoEnvironmentPermission) — Manage environment permissions
-* [AzDoEnvironmentApproval](AzDoEnvironmentApproval) — Configure environment approvals
-* [AzDoPipelineSettings](AzDoPipelineSettings) — Configure pipeline settings
-* [AzDoCheckConfiguration](AzDoCheckConfiguration) — Manage pipeline checks
-
-### Service Connections & Variables
-
-* [AzDoServiceConnection](AzDoServiceConnection) — Create and manage service connections
-* [AzDoServiceConnectionPermission](AzDoServiceConnectionPermission) — Manage service connection permissions
-* [AzDoVariableGroup](AzDoVariableGroup) — Create and manage variable groups
-* [AzDoVariableGroupPermission](AzDoVariableGroupPermission) — Manage variable group permissions
-
-### Agents & Infrastructure
-
-* [AzDoAgentPool](AzDoAgentPool) — Create and manage agent pools
-* [AzDoAgentPoolPermission](AzDoAgentPoolPermission) — Manage agent pool permissions
-* [AzDoAgentQueue](AzDoAgentQueue) — Manage agent queues
-* [AzDoDeploymentGroup](AzDoDeploymentGroup) — Create and manage deployment groups
-
-### Artifacts
-
-* [AzDoArtifactFeed](AzDoArtifactFeed) — Create and manage artifact feeds
-* [AzDoArtifactFeedPermission](AzDoArtifactFeedPermission) — Manage feed permissions
-* [AzDoArtifactFeedSettings](AzDoArtifactFeedSettings) — Configure feed settings
-* [AzDoArtifactFeedView](AzDoArtifactFeedView) — Manage feed views
-
-### Other Resources
-
-* [AzDoWiki](AzDoWiki) — Manage project wikis
-* [AzDoTaskGroup](AzDoTaskGroup) — Create and manage task groups
-* [AzDoExtension](AzDoExtension) — Manage extensions
-* [AzDoAuditStream](AzDoAuditStream) — Configure audit streams
-* [AzDoNotificationSubscription](AzDoNotificationSubscription) — Manage notification subscriptions
-* [AzDoServiceHook](AzDoServiceHook) — Create and manage service hooks
-* [AzDoProcess](AzDoProcess) — Create and manage custom processes
-* [AzDoProcessPermission](AzDoProcessPermission) — Manage process permissions
-* [AzDoWIPTags](AzDoWIPTags) — Manage WIP tags
+- Projects, organization, groups and teams
+- Repositories and policies
+- Permissions
+- Pipelines, environments and agents
+- Classic Release Management
+- Boards and work items
+- Test management
+- Process customization
+- Artifacts, wiki, extensions and auditing
 
 ## Change log
 
-A full list of changes in each version can be found in the
-[change log](https://github.com/ZanattaMichael/AzureDevOpsDsc/blob/main/CHANGELOG).
+A full list of changes in each version is in the
+[change log](https://github.com/ZanattaMichael/AzureDevOpsDsc/blob/main/CHANGELOG.md).
