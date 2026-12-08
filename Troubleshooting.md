@@ -1,5 +1,3 @@
-# Troubleshooting
-
 Find the error message you are seeing, or the nearest symptom. Messages are quoted as the module
 writes them, with `...` where a path or name appears.
 
@@ -191,3 +189,4 @@ the PowerShell version, the operating system, the sign-in method, the resource a
 Report a suspected security problem privately, as the
 [security policy](https://github.com/ZanattaMichael/AzureDevOpsDsc/blob/main/SECURITY.md#reporting-a-vulnerability)
 describes, not in a public issue.
+

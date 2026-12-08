@@ -1,5 +1,3 @@
-# Caching
-
 The module keeps a local copy of the parts of the organization it looks up most: projects, groups,
 users, repositories and so on. Resources resolve names to ids and identities from that copy
 instead of asking Azure DevOps each time. This page explains what is cached, when it changes, and
@@ -87,3 +85,4 @@ a different identity, so keep the folder private even though it holds no secrets
 
 Contributors: how resources read and write the cache in code is covered in
 [CONTRIBUTING.md](https://github.com/ZanattaMichael/AzureDevOpsDsc/blob/main/CONTRIBUTING.md#using-the-caching-mechanism).
+

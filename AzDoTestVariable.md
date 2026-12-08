@@ -16,4 +16,49 @@ Manages a named test variable and its allowed values within a project (for examp
 AzDoTestConfiguration combines into concrete test configurations - declare the variable
 first and make configurations depend on it.
 
+## Examples
+
+### Example 1
+
+This example shows how to create a test configuration variable.
+
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoTestVariable 'AddAzDoTestVariable'
+        {
+            Ensure      = 'Present'
+            ProjectName = 'MyProject'
+            Name        = 'Browser'
+            Values      = @('Edge', 'Chrome', 'Firefox')
+        }
+    }
+}
+```
+
+### Example 2
+
+This example shows how to remove a test configuration variable.
+
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoTestVariable 'RemoveAzDoTestVariable'
+        {
+            Ensure      = 'Absent'
+            ProjectName = 'MyProject'
+            Name        = 'Browser'
+        }
+    }
+}
+```
+
 

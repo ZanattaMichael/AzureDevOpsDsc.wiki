@@ -19,4 +19,49 @@ in the project, and a value that variable allows - AzDoTestConfiguration validat
 fails with a clear message when either is missing, rather than letting the API's generic
 error stand in for it.
 
+## Examples
+
+### Example 1
+
+This example shows how to create a test configuration.
+
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoTestConfiguration 'AddAzDoTestConfiguration'
+        {
+            Ensure      = 'Present'
+            ProjectName = 'MyProject'
+            Name        = 'Windows 11 + Edge'
+            Values      = @('Browser=Edge', 'OS=Windows 11')
+        }
+    }
+}
+```
+
+### Example 2
+
+This example shows how to remove a test configuration.
+
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoTestConfiguration 'RemoveAzDoTestConfiguration'
+        {
+            Ensure      = 'Absent'
+            ProjectName = 'MyProject'
+            Name        = 'Windows 11 + Edge'
+        }
+    }
+}
+```
+
 

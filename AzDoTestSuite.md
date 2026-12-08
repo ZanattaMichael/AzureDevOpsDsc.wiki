@@ -23,4 +23,51 @@ There is no dedicated test-plan security namespace. 'Manage test plans' and 'Man
 suites' are permissions on the CSS (area path) security namespace, which AzDoAreaPermission
 already manages - there is no AzDoTestSuitePermission resource.
 
+## Examples
+
+### Example 1
+
+This example shows how to create a static test suite in a test plan.
+
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoTestSuite 'AddAzDoTestSuite'
+        {
+            Ensure      = 'Present'
+            ProjectName = 'MyProject'
+            PlanName    = 'Sprint 1 Regression'
+            Path        = 'Regression'
+            SuiteType   = 'StaticTestSuite'
+        }
+    }
+}
+```
+
+### Example 2
+
+This example shows how to remove a static test suite in a test plan.
+
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoTestSuite 'RemoveAzDoTestSuite'
+        {
+            Ensure      = 'Absent'
+            ProjectName = 'MyProject'
+            PlanName    = 'Sprint 1 Regression'
+            Path        = 'Regression'
+        }
+    }
+}
+```
+
 

@@ -19,4 +19,55 @@ Manages a Kubernetes namespace resource registered against a pipeline environmen
 fully creatable through the REST API - it addresses a namespace via a service connection
 rather than requiring an agent to register itself.
 
+## Examples
+
+### Example 1
+
+This example shows how to create a Kubernetes resource in a pipeline environment.
+
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoEnvironmentKubernetesResource 'AddAzDoEnvironmentKubernetesResource'
+        {
+            Ensure                 = 'Present'
+            ProjectName            = 'MyProject'
+            EnvironmentName        = 'Production'
+            KubernetesResourceName = 'prod-namespace'
+            Namespace              = 'prod'
+            ServiceConnectionName  = 'prod-k8s-connection'
+            Tags                   = @('prod', 'primary')
+        }
+    }
+}
+```
+
+### Example 2
+
+This example shows how to remove a Kubernetes resource in a pipeline environment.
+
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoEnvironmentKubernetesResource 'RemoveAzDoEnvironmentKubernetesResource'
+        {
+            Ensure                 = 'Absent'
+            ProjectName            = 'MyProject'
+            EnvironmentName        = 'Production'
+            KubernetesResourceName = 'prod-namespace'
+            Namespace              = 'prod'
+            ServiceConnectionName  = 'prod-k8s-connection'
+        }
+    }
+}
+```
+
 

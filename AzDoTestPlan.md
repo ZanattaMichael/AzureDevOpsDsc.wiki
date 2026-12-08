@@ -27,4 +27,51 @@ Creating or updating a test plan requires the DSC identity to have Basic access 
 Plans license/access level in the organization. Integration tests detect a licensing or
 access refusal up front and skip with a reason rather than failing.
 
+## Examples
+
+### Example 1
+
+This example shows how to create a test plan.
+
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoTestPlan 'AddAzDoTestPlan'
+        {
+            Ensure      = 'Present'
+            ProjectName = 'MyProject'
+            Name        = 'Sprint 1 Regression'
+            AreaPath    = 'MyProject'
+            Iteration   = 'MyProject\Sprint 1'
+            State       = 'Active'
+        }
+    }
+}
+```
+
+### Example 2
+
+This example shows how to remove a test plan.
+
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoTestPlan 'RemoveAzDoTestPlan'
+        {
+            Ensure      = 'Absent'
+            ProjectName = 'MyProject'
+            Name        = 'Sprint 1 Regression'
+        }
+    }
+}
+```
+
 

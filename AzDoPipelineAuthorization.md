@@ -29,4 +29,53 @@ that this module keeps for backward compatibility. AzDoPipelineAuthorization is 
 authoritative control because it reads and writes the real pipelinePermissions API; a
 configuration should manage a given resource's open-access setting through one owner, not both.
 
+## Examples
+
+### Example 1
+
+This example shows how to manage the pipelines authorized to use a variable group.
+
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoPipelineAuthorization 'AddAzDoPipelineAuthorization'
+        {
+            Ensure              = 'Present'
+            ProjectName         = 'MyProject'
+            ResourceType        = 'variablegroup'
+            TargetResourceName  = 'Release Secrets'
+            AuthorizedPipelines = @('Deploy-Production')
+            AllPipelines        = $false
+            ExclusiveList       = $true
+        }
+    }
+}
+```
+
+### Example 2
+
+This example shows how to remove the pipeline authorizations this resource manages on a variable group.
+
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoPipelineAuthorization 'RemoveAzDoPipelineAuthorization'
+        {
+            Ensure             = 'Absent'
+            ProjectName        = 'MyProject'
+            ResourceType       = 'variablegroup'
+            TargetResourceName = 'Release Secrets'
+        }
+    }
+}
+```
+
 

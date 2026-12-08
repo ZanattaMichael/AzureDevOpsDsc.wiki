@@ -1,5 +1,3 @@
-# Upgrading to 2.0
-
 Version 2.0.0 changes how the module accepts and stores its credential. Resource names and
 properties are unchanged, so configurations do not need editing. What needs attention is the
 sign-in step and, on Linux and macOS, the cache folder.
@@ -32,10 +30,8 @@ Pass a `SecureString` instead.
 | `-ClientSecret 'xxxx'` | `-SecureStringClientSecret $secureSecret` |
 
 ```powershell
-# Before (1.x)
 New-AzDoAuthenticationProvider -OrganizationName 'contoso' -PersonalAccessToken $env:AZDO_PAT
 
-# After (2.0)
 $securePat = ConvertTo-SecureString -String $env:AZDO_PAT -AsPlainText -Force
 New-AzDoAuthenticationProvider -OrganizationName 'contoso' -SecureStringPersonalAccessToken $securePat
 ```
@@ -93,7 +89,6 @@ on a file system that supports permissions.
 ```powershell
 Install-PSResource -Name AzureDevOpsDscNative -Version 2.0.0
 
-# As the account that runs DSC, with AZDODSC_CACHE_DIRECTORY set:
 New-AzDoAuthenticationProvider -OrganizationName 'contoso' -SecureStringPersonalAccessToken $securePat
 ```
 
@@ -138,3 +133,4 @@ full list.
 ## If something fails
 
 See [Troubleshooting](Troubleshooting).
+

@@ -2,7 +2,7 @@
 
 # Welcome to the AzureDevOpsDscNative wiki
 
-<sup>*AzureDevOpsDscNative v2.0.0*</sup>
+<sup>*AzureDevOpsDscNative v2.0.1*</sup>
 
 AzureDevOpsDscNative is a PowerShell DSC module for managing Azure DevOps as code: projects,
 groups and permissions, repositories and policies, pipelines, boards, process customization,

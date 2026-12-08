@@ -17,4 +17,53 @@ into the deployment group (`config.cmd`/`config.sh --deploymentgroup` run on the
 machine) - there is no REST call that registers one, and this resource deliberately does not
 add one. DSC owns tags and removal of an already-registered target, never its registration.
 
+## Examples
+
+### Example 1
+
+This example shows how to manage the tags of a deployment group target. The machine has
+to be registered by installing the agent on it first: DSC manages its tags and removal,
+never its registration.
+
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoDeploymentGroupTarget 'AddAzDoDeploymentGroupTarget'
+        {
+            Ensure              = 'Present'
+            ProjectName         = 'MyProject'
+            DeploymentGroupName = 'ProductionServers'
+            MachineName         = 'prod-vm-01'
+            Tags                = @('web', 'prod')
+        }
+    }
+}
+```
+
+### Example 2
+
+This example shows how to remove a deployment group target.
+
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoDeploymentGroupTarget 'RemoveAzDoDeploymentGroupTarget'
+        {
+            Ensure              = 'Absent'
+            ProjectName         = 'MyProject'
+            DeploymentGroupName = 'ProductionServers'
+            MachineName         = 'prod-vm-01'
+        }
+    }
+}
+```
+
 

@@ -17,4 +17,53 @@ itself against the environment (`config.cmd`/`config.sh` run on the target machi
 no REST call that registers one, and this resource deliberately does not add one. DSC owns
 tags and removal of an already-registered resource, never its registration.
 
+## Examples
+
+### Example 1
+
+This example shows how to manage the tags of a virtual machine resource in a pipeline
+environment. The machine has to be registered by installing the agent on it first: DSC
+manages its tags and removal, never its registration.
+
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoEnvironmentVMResource 'AddAzDoEnvironmentVMResource'
+        {
+            Ensure          = 'Present'
+            ProjectName     = 'MyProject'
+            EnvironmentName = 'Production'
+            MachineName     = 'prod-vm-01'
+            Tags            = @('web', 'prod')
+        }
+    }
+}
+```
+
+### Example 2
+
+This example shows how to remove a virtual machine resource in a pipeline environment.
+
+```powershell
+Configuration Example
+{
+    Import-DscResource -ModuleName 'AzureDevOpsDscNative'
+
+    node localhost
+    {
+        AzDoEnvironmentVMResource 'RemoveAzDoEnvironmentVMResource'
+        {
+            Ensure          = 'Absent'
+            ProjectName     = 'MyProject'
+            EnvironmentName = 'Production'
+            MachineName     = 'prod-vm-01'
+        }
+    }
+}
+```
+
 
